@@ -1,0 +1,26 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DraftController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AuthController::class, 'show'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/', DashboardController::class)->name('dashboard');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('/conversations', [ConversationController::class, 'create'])->name('conversations.create');
+    Route::post('/conversations/{conversation}/messages', [ConversationController::class, 'message'])
+        ->whereNumber('conversation')->name('conversations.message');
+    Route::post('/drafts/{draft}/approve', [DraftController::class, 'approve'])
+        ->whereNumber('draft')->name('drafts.approve');
+    Route::post('/drafts/{draft}/reject', [DraftController::class, 'reject'])
+        ->whereNumber('draft')->name('drafts.reject');
+    Route::post('/drafts/{draft}/mock-publish', [DraftController::class, 'mockPublish'])
+        ->whereNumber('draft')->name('drafts.mock-publish');
+});
