@@ -16,6 +16,9 @@
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | تصور معماري أولي غير معتمد نهائيًا |
 | [docs/PLATFORM_COMPLIANCE.md](docs/PLATFORM_COMPLIANCE.md) | حدود التكامل والموافقات وسلامة الحسابات |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | خطة مراحل مقترحة ومعايير قبول |
+| [docs/ENGINEERING_TEAMS.md](docs/ENGINEERING_TEAMS.md) | الفرق ومدراؤها ومسؤولياتهم |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | خيارات الاستضافة وقابلية النقل |
+| [docs/UX.md](docs/UX.md) | تجربة الموقع المقترحة |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | سجل التسليم وآلية استئناف العمل |
 
 ## المبدأ الأساسي
