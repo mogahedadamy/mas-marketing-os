@@ -21,9 +21,14 @@ final class ConversationController
     public function message(Request $request, SubmitWork $work, int $conversation): RedirectResponse
     {
         $owned = $request->user()->conversations()->findOrFail($conversation);
-        $data = $request->validate(['content' => ['required', 'string', 'max:4000']]);
+        $data = $request->validate([
+            'content' => ['required', 'string', 'max:4000'],
+            'expected_mode' => ['nullable', 'in:mock,ai'],
+            'expected_provider' => ['nullable', 'string', 'max:30'],
+            'expected_model' => ['nullable', 'string', 'max:100'],
+        ]);
 
-        $work->submit($owned, $data['content']);
+        $work->submit($owned, $data['content'], $data);
 
         return redirect()->route('dashboard', ['conversation' => $owned->id]);
     }

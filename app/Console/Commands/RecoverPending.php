@@ -9,7 +9,7 @@ final class RecoverPending extends Command
 {
     protected $signature = 'mas:recover-pending {--age=5 : Minimum age of queued records in minutes}';
 
-    protected $description = 'Safely re-dispatch stale or failed local simulation jobs.';
+    protected $description = 'Recover queued jobs; mark uncertain AI calls failed without replay.';
 
     public function handle(RecoverPendingWork $recovery): int
     {
@@ -23,7 +23,7 @@ final class RecoverPending extends Command
         }
 
         $counts = $recovery->recover(now()->subMinutes($age));
-        $this->info("Re-dispatched pipelines: {$counts['pipelines']}; mock publications: {$counts['publications']}.");
+        $this->info("Re-dispatched pipelines: {$counts['pipelines']}; mock publications: {$counts['publications']}; uncertain AI stopped: {$counts['uncertain_ai']}.");
 
         return self::SUCCESS;
     }

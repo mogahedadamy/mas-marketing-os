@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Bot, ChevronDown, MessageCircle, Plus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import type { ChatMessage, Conversation } from '../types/agency';
+import type { AIConfiguration, AIMode, ChatMessage, Conversation } from '../types/agency';
 import { ChatComposer } from './ChatComposer';
 
 function formatMessageTime(date: string): string {
@@ -27,9 +27,11 @@ function Message({ message }: { message: ChatMessage }) {
 
 interface ConversationChatProps {
     conversation: Conversation | null;
+    mode: AIMode;
+    ai: AIConfiguration;
 }
 
-export function ConversationChat({ conversation }: ConversationChatProps) {
+export function ConversationChat({ conversation, mode, ai }: ConversationChatProps) {
     const create = useForm({ title: '' });
     const endRef = useRef<HTMLDivElement>(null);
     const logRef = useRef<HTMLDivElement>(null);
@@ -66,13 +68,13 @@ export function ConversationChat({ conversation }: ConversationChatProps) {
                     <div className="empty-chat small-empty">
                         <span className="empty-icon"><Bot size={32} strokeWidth={1.7} /></span>
                         <h2>معك مدير وكالة MAS</h2>
-                        <p>اذكر الهدف والجمهور المستهدف، وسأجهز طلبًا تجريبيًا للفرق. ستبقى أنت صاحب قرار الموافقة.</p>
+                        <p>اذكر الهدف والجمهور المستهدف، وسأوزع طلبك على فرق الوكالة. ستبقى أنت صاحب قرار الموافقة.</p>
                     </div>
                 )}
                 {conversation.messages.map((message) => <Message key={message.id} message={message} />)}
                 <div ref={endRef} />
             </div>
-            <ChatComposer key={conversation.id} conversationId={conversation.id} />
+            <ChatComposer key={conversation.id} conversationId={conversation.id} mode={mode} ai={ai} />
         </main>
     );
 }

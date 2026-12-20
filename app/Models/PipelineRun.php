@@ -9,7 +9,15 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class PipelineRun extends Model
 {
-    protected $fillable = ['message_id', 'status', 'error'];
+    protected $fillable = [
+        'message_id', 'status', 'error', 'ai_mode', 'ai_provider', 'ai_model',
+        'claim_token', 'claim_expires_at',
+    ];
+
+    protected function casts(): array
+    {
+        return ['claim_expires_at' => 'datetime'];
+    }
 
     public function conversation(): BelongsTo
     {

@@ -4,6 +4,7 @@ on:
   push:
     branches: ['main', 'foundation/**', 'codex/**']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,6 +33,7 @@ jobs:
     env:
       APP_ENV: testing
       APP_DEBUG: 'false'
+      MAS_AI_DRIVER: mock
       DB_CONNECTION: mysql
       DB_DATABASE: mas_foundation_test
       DB_USERNAME: mas_ci
@@ -59,18 +61,13 @@ jobs:
           node-version: '22'
 
       - name: Verify Composer manifest
-        run: composer validate --no-check-lock
+        run: composer validate --strict
 
       - name: Install backend packages
         run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Install frontend packages
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install --no-audit --no-fund
-          fi
+        run: npm ci --no-audit --no-fund
 
       - name: Type check
         run: npm run typecheck
@@ -82,10 +79,17 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate --force
-          php artisan migrate --force
+
+      - name: Verify dedicated MySQL 8.4 runner database
+        run: |
+          php -r '$pdo = new PDO("mysql:host=".getenv("DB_HOST").";port=".getenv("DB_PORT").";dbname=".getenv("DB_DATABASE"), getenv("DB_USERNAME"), getenv("DB_PASSWORD")); $version = $pdo->query("SELECT VERSION()")->fetchColumn(); echo "MySQL server: $version\n"; if (!str_starts_with($version, "8.4.")) { exit(1); }'
 
       - name: PHP lint
         run: find app bootstrap config database routes tests -type f -name '*.php' -print0 | xargs -0 -n 1 php -l
 
-      - name: Feature tests (MySQL 8.4)
+      - name: Feature tests (SQLite, isolated)
+        run: |
+          DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test
+
+      - name: Feature tests (MySQL 8.4, isolated)
         run: php artisan test

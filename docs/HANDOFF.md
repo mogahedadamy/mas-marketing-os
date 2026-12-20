@@ -2,6 +2,16 @@
 
 يسجل CTO وكل مدير مخرجاته بعد انتهاء دورة أو توقف. يضاف آخر تسليم أعلى السجل. يجب أن يبقى PROJECT_STATE.md متوافقًا معه.
 
+## 2026-12-20 — D-012 / MVP-02 — CTO، تسليم تنفيذي
+- الفرع: `codex/foundation-01`. فرق Backend، Frontend، Platform، QA/Engineering/Security وRefactoring تعاونت بمخرجات ومراجعة مستقلة؛ قيود العمل D-012 وMAS Refactoring Skill.
+- التغيير: SDK Laravel AI v1.6.0 وGateway نصي OpenAI أولي (المزود والنموذج الحيان لم يُعتمدا)، مهارات 2.0.0، queued→claim→HTTP خارج المعاملة→fenced checkpoint→stage جديد، ثلاثة أدوار، draft مرتبط بالنص المراجع، approval gate الأصلي ونشر Mock فقط. الأدوار الحالية لا تملك أدوات اجتماعية أو حسابات.
+- ملفات مهمة: `app/Modules/AI/`، `app/Modules/Orchestration/AI/`، `app/Modules/Skills/AiSkills.php`، `config/mas_ai.php` وmigration 2026_12_20_000002؛ UI ExecutionMode/RunTaskGroup/ChatComposer. تشغيل `mas:recover-pending --age=5` يعالج queued ويوقف expired AI دون إعادة مكالمة مجهولة.
+- الاختبارات الفعلية: Composer validate/audit وPHP lint (76 ملفًا)، 35 passed/433 assertions (SQLite، 19 AI جديدة + 16 انحدار) و1 skipped MySQL، npm typecheck/build/audit نجح؛ browser smoke حقيقي في Mock عبر DB SQLite دائم + worker؛ AI UI fixture في Chromium 320/390؛ ترقية نسخة DB اختبارية قديمة حافظت على السجلات. لا اتصال بمزوّد حي أو LinkedIn.
+- قاعدة MySQL: Oracle 8.4.13 official binary + SHA256، initialize نجح، بدء الخادم تعذر بسبب EPERM لإنشاء AF_UNIX؛ لم يتم التحايل. CI السابق runner_id 0 / لا خطوات، سجل 404، السبب الجذري غير معروف. `tests/Feature/MySqlConcurrentAiTest.php` وhelper يختبران تنافس عمليتي PHP في كل مرحلة بواسطة Provider Fake، لا يعدان نتيجة ناجحة حتى ينفذا على MySQL 8.4.
+- معايير الجودة: gateway بلا redirects/retries/tools، fixed HTTPS، max tokens/timeout، رفض invalid output / secret echo، رسائل أخطاء ثابتة؛ فحص الأمان المستقل أصلح binding النص المراجع وحالات 3xx وتسرّب المفتاح، لا P1 في النطاق النصي المفحوص. لا budget/intent routing/brand memory أو recovery آلي؛ لا اعتماد للإنتاج.
+- الوثائق: docs/AI_ORCHESTRATION.md وdocs/FOUNDATION_RUNBOOK.md، PROJECT_STATE.md. اضبط Mock افتراضيًا. الخطوة التالية: إثبات MySQL وCI، توجيه مقصد وذاكرة علامة وإدارة ميزانية المزوّد؛ الاعتماد الحي والتكامل الرسمي يتطلبان إذن المالك.
+- المرجع: التزم بآخر HEAD الموثق في الفرع عبر Git؛ لا تُخمّن SHA ذاتي.
+
 ## 2026-12-20 — D-012 — CTO
 - وافق المالك على الخطوة التالية: تحقق MySQL ثم AI Orchestration Engine.
 - تكليف فرق المنصة والباك إند والواجهة والهندسة والأمن؛ تطوير على الفرع الحالي المحدد. يظل Mock افتراضيًا؛ لا مفاتيح حية أو اتصالات اجتماعية أو نفقات بلا موافقة.

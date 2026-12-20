@@ -11,8 +11,15 @@ use DomainException;
 final class SkillsCatalog
 {
     /** @return list<SkillDefinition> */
-    public function current(): array
+    public function current(string $mode = 'mock'): array
     {
+        if ($mode === 'ai') {
+            return (new AiSkills)->definitions();
+        }
+        if ($mode !== 'mock') {
+            throw new DomainException('Unsupported skill mode.');
+        }
+
         return [
             new SkillDefinition(
                 key: 'cmo-planner',
@@ -47,12 +54,17 @@ final class SkillsCatalog
         string $department,
         string $action,
     ): void {
-        foreach ($this->current() as $definition) {
+        $this->require($key, $version, $department, $action);
+    }
+
+    public function require(string $key, string $version, string $department, string $action): SkillDefinition
+    {
+        foreach ([...$this->current(), ...$this->current('ai')] as $definition) {
             if ($definition->key === $key
                 && $definition->version === $version
                 && $definition->department === $department
                 && in_array($action, $definition->allowedMockActions, true)) {
-                return;
+                return $definition;
             }
         }
 

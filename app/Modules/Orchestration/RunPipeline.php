@@ -4,6 +4,7 @@ namespace App\Modules\Orchestration;
 
 use App\Models\PipelineRun;
 use App\Models\Task;
+use App\Modules\Orchestration\AI\RunAiPipeline;
 use App\Modules\Skills\SkillsCatalog;
 use Illuminate\Support\Facades\DB;
 
@@ -12,14 +13,24 @@ final class RunPipeline
     public function __construct(
         private readonly MockContentWriter $writer,
         private readonly SkillsCatalog $skills,
+        private readonly RunAiPipeline $ai,
     ) {}
 
-    public function execute(int $runId): void
+    public function execute(int $runId, ?string $department = null): void
     {
+        $mode = PipelineRun::query()->whereKey($runId)->value('ai_mode');
+        if ($mode === 'ai') {
+            $this->ai->execute($runId, $department);
+
+            return;
+        }
+        if ($mode !== 'mock' || $department !== null) {
+            return;
+        }
         DB::transaction(function () use ($runId): void {
             $run = PipelineRun::query()->lockForUpdate()->find($runId);
 
-            if ($run === null || $run->status !== 'queued') {
+            if ($run === null || $run->ai_mode !== 'mock' || $run->status !== 'queued') {
                 return;
             }
 
@@ -73,7 +84,7 @@ final class RunPipeline
         DB::transaction(function () use ($runId): void {
             $run = PipelineRun::query()->lockForUpdate()->find($runId);
 
-            if ($run === null || $run->status !== 'queued') {
+            if ($run === null || $run->ai_mode !== 'mock' || $run->status !== 'queued') {
                 return;
             }
 

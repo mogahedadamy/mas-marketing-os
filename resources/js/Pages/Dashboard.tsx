@@ -1,14 +1,15 @@
 import { Head } from '@inertiajs/react';
-import { FlaskConical, Menu, PanelLeft } from 'lucide-react';
+import { Menu, PanelLeft } from 'lucide-react';
 import { useState } from 'react';
 import { ConversationChat } from '../components/ConversationChat';
+import { ExecutionMode } from '../components/ExecutionMode';
 import { FlashNotice } from '../components/FlashNotice';
 import { Sidebar } from '../components/Sidebar';
 import { WorkflowPanel } from '../components/WorkflowPanel';
 import { useWorkflowPolling } from '../hooks/useWorkflowPolling';
 import type { DashboardProps } from '../types/agency';
 
-export default function Dashboard({ conversations, activeConversation, mode, auth, flash }: DashboardProps) {
+export default function Dashboard({ conversations, activeConversation, mode, ai, auth, flash }: DashboardProps) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [openingConversation, setOpeningConversation] = useState(false);
     useWorkflowPolling(openingConversation ? null : activeConversation);
@@ -26,7 +27,7 @@ export default function Dashboard({ conversations, activeConversation, mode, aut
                         <strong>مدير الوكالة</strong>
                     </div>
                     <div className="topbar-actions">
-                        {mode === 'mock' && <span className="mock-badge"><FlaskConical size={16} /> <span>بيئة محاكاة</span></span>}
+                        <ExecutionMode mode={mode} ai={ai} />
                         <button className="icon-button workflow-jump" type="button" aria-label="عرض المهام والموافقات" onClick={jumpToWorkflow}><PanelLeft size={20} /></button>
                     </div>
                 </header>
@@ -37,7 +38,7 @@ export default function Dashboard({ conversations, activeConversation, mode, aut
                     </main>
                 ) : (
                     <div className="workspace-grid">
-                        <ConversationChat conversation={activeConversation} />
+                        <ConversationChat conversation={activeConversation} mode={mode} ai={ai} />
                         <WorkflowPanel conversation={activeConversation} />
                     </div>
                 )}

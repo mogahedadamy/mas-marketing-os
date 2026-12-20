@@ -5,7 +5,7 @@ import type { Conversation } from '../types/agency';
 // Refresh only server-owned workflow data while a background job remains unfinished.
 export function useWorkflowPolling(conversation: Conversation | null) {
     const hasPendingWork = !!conversation && (
-        conversation.tasks.some((task) => ['queued', 'running', 'processing'].includes(task.status)) ||
+        conversation.tasks.some((task) => ['queued', 'running', 'processing'].includes(task.run_status || task.status)) ||
         conversation.drafts.some((draft) => draft.status === 'publishing')
     );
     const conversationId = conversation?.id;
@@ -17,7 +17,7 @@ export function useWorkflowPolling(conversation: Conversation | null) {
         const id = window.setInterval(() => {
             if (disposed || inFlight || document.visibilityState !== 'visible') return;
             inFlight = true;
-            router.reload({ only: ['activeConversation'], onFinish: () => { inFlight = false; } });
+            router.reload({ only: ['activeConversation', 'mode', 'ai'], onFinish: () => { inFlight = false; } });
         }, 2500);
         return () => {
             disposed = true;

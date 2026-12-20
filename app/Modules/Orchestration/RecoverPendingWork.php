@@ -7,14 +7,21 @@ use App\Jobs\PublishMock;
 use App\Models\Draft;
 use App\Models\MockPublication;
 use App\Models\PipelineRun;
+use App\Modules\AI\AiFailure;
 use App\Modules\Approval\ApprovalFingerprint;
+use App\Modules\Orchestration\AI\StageFailures;
+use App\Modules\Orchestration\AI\StageTasks;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 final class RecoverPendingWork
 {
-    public function __construct(private readonly ApprovalFingerprint $fingerprint) {}
+    public function __construct(
+        private readonly ApprovalFingerprint $fingerprint,
+        private readonly StageTasks $stages,
+        private readonly StageFailures $stageFailures,
+    ) {}
 
     /**
      * Recover a committed operation even if the process died before its
@@ -25,9 +32,11 @@ final class RecoverPendingWork
     {
         $pipelineCount = 0;
         $publicationCount = 0;
+        $uncertainCount = $this->expireAiClaims();
 
         PipelineRun::query()
-            ->where(fn (Builder $query) => $this->recoverable($query, $cutoff))
+            ->where(fn (Builder $query) => $query->where('status', 'queued')->where('updated_at', '<=', $cutoff)
+                ->orWhere(fn (Builder $query) => $query->where('ai_mode', 'mock')->where('status', 'failed')))
             ->chunkById(100, function ($runs) use ($cutoff, &$pipelineCount): void {
                 foreach ($runs as $run) {
                     $pipelineCount += (int) $this->recoverPipeline($run->id, $cutoff);
@@ -42,7 +51,7 @@ final class RecoverPendingWork
                 }
             });
 
-        return ['pipelines' => $pipelineCount, 'publications' => $publicationCount];
+        return ['pipelines' => $pipelineCount, 'publications' => $publicationCount, 'uncertain_ai' => $uncertainCount];
     }
 
     private function recoverable(Builder $query, CarbonInterface $cutoff): void
@@ -61,6 +70,13 @@ final class RecoverPendingWork
                 return false;
             }
 
+            if ($run->ai_mode === 'ai') {
+                return $this->recoverAi($run);
+            }
+            if ($run->ai_mode !== 'mock') {
+                return false;
+            }
+
             $run->update(['status' => 'queued', 'error' => null]);
             $run->touch();
             $run->tasks()->update(['status' => 'queued', 'summary' => 'في انتظار إعادة معالجة المحاكاة.']);
@@ -68,6 +84,45 @@ final class RecoverPendingWork
 
             return true;
         });
+    }
+
+    private function expireAiClaims(): int
+    {
+        $count = 0;
+        PipelineRun::query()->where('ai_mode', 'ai')->where('status', 'running')
+            ->where(fn (Builder $query) => $query->whereNull('claim_expires_at')->orWhere('claim_expires_at', '<=', now()))
+            ->chunkById(100, function ($runs) use (&$count): void {
+                foreach ($runs as $record) {
+                    $count += (int) DB::transaction(function () use ($record): bool {
+                        $run = PipelineRun::query()->lockForUpdate()->find($record->id);
+
+                        return $run !== null && $this->stageFailures->expire($run);
+                    });
+                }
+            });
+
+        return $count;
+    }
+
+    private function recoverAi(PipelineRun $run): bool
+    {
+        if ($run->status !== 'queued') {
+            return false;
+        }
+        try {
+            $stage = $this->stages->next($run);
+            if ($stage === null) {
+                throw new AiFailure(AiFailure::SKILL);
+            }
+        } catch (AiFailure $failure) {
+            $this->stageFailures->stop($run, AiFailure::safeMessage($failure));
+
+            return false;
+        }
+        $run->touch();
+        ProcessPipeline::dispatch($run->id, $stage->value)->afterCommit();
+
+        return true;
     }
 
     private function recoverPublication(int $id, CarbonInterface $cutoff): bool

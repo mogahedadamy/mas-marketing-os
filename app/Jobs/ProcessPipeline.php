@@ -14,7 +14,13 @@ final class ProcessPipeline implements ShouldQueue
     public int $tries = 3;
     public int $timeout = 30;
 
-    public function __construct(public readonly int $runId) {}
+    // Explicit default preserves decoding of historical mock-only queue payloads.
+    public ?string $department = null;
+
+    public function __construct(public readonly int $runId, ?string $department = null)
+    {
+        $this->department = $department;
+    }
 
     public function backoff(): array
     {
@@ -23,7 +29,7 @@ final class ProcessPipeline implements ShouldQueue
 
     public function handle(RunPipeline $pipeline): void
     {
-        $pipeline->execute($this->runId);
+        $pipeline->execute($this->runId, $this->department);
     }
 
     public function failed(?Throwable $exception): void

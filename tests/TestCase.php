@@ -3,6 +3,7 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
@@ -26,6 +27,14 @@ abstract class TestCase extends BaseTestCase
         if (! $app->environment('testing') || ! empty($db['url']) || (! $sqlite && ! $mysql)) {
             throw new RuntimeException('Refusing migrations: configure an isolated MAS test database.');
         }
+
+        // Tests may explicitly opt into AI with fake credentials, but never
+        // inherit a developer's real provider key or make a stray HTTP call.
+        $config->set('mas_ai.driver', 'mock');
+        $config->set('mas_ai.provider', null);
+        $config->set('mas_ai.model', null);
+        $config->set('mas_ai.openai_key', null);
+        Http::preventStrayRequests();
 
         return $app;
     }

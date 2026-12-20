@@ -10,15 +10,36 @@ export interface ChatMessage {
     created_at: string;
 }
 
-export interface AgencyTask {
+export type AIMode = 'mock' | 'ai';
+
+export interface AIConfiguration {
+    configured: boolean;
+    provider: string | null;
+    model: string | null;
+}
+
+export interface AIProvenance {
+    ai_mode: AIMode;
+    ai_provider: string | null;
+    ai_model: string | null;
+}
+
+export interface AgencyTask extends AIProvenance {
     id: number;
     department: string;
     status: string;
     summary: string;
+    run_id: number;
+    run_status: string;
+    run_error: string | null;
+    result?: string | null;
+    skill_key: string;
+    skill_version: string;
 }
 
-export interface Draft {
+export interface Draft extends AIProvenance {
     id: number;
+    run_id: number;
     revision: number;
     content: string;
     status: string;
@@ -39,5 +60,6 @@ export interface SharedPageProps extends Record<string, unknown> {
 export interface DashboardProps extends SharedPageProps {
     conversations: ConversationSummary[];
     activeConversation: Conversation | null;
-    mode: string;
+    mode: AIMode;
+    ai: AIConfiguration;
 }
