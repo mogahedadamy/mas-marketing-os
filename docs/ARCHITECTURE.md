@@ -35,3 +35,9 @@
 - استخدم typed allowlisted tool gateway؛ لا تنقل أسرار OAuth إلى النماذج. سياسة رفض افتراضي وRBAC server-side.
 - واجهة chat-first كما في [UX.md](UX.md)؛ لا نكدس تفاصيل التشغيل على المالك.
 - راجع [ENGINEERING_TEAMS.md](ENGINEERING_TEAMS.md) لمسؤوليات مدراء فرق التطوير.
+
+## ضوابط تقسيم المكونات وجودة الكود
+- التطوير feature-first مع modular boundaries: لكل محرك مسؤولية واضحة وواجهة تعامل محددة واختبارات خاصة؛ فصل الواجهة وstate/API client عن domain/application وعن infrastructure/provider adapters.
+- هيكل المسارات الفعلي يعتمد على التقنية المعتمدة لاحقًا؛ لا نفرض هيكل framework قبل ADR. لا يتطلب Modular Monolith فصل كل وحدة إلى خدمة مستقلة أو إضافة طبقات شكلية.
+- اتّبع [mas-refactoring](../.agents/skills/mas-refactoring/SKILL.md) عند تصميم أو تنفيذ أو تعديل أو مراجعة مكونات الكود. الحدود العددية إرشادية وتراجع وفق التعقيد والمسؤولية.
+- فريق Refactoring & Code Quality يخضع مع كل دفعة لمراجعة الهندسة والجودة، وتوثيق المخاطر والاستثناءات ونتائج الاختبارات. تضاف قواعد CI عند اختيار التقنية.

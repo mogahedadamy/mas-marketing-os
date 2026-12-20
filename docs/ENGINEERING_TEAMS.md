@@ -17,6 +17,7 @@
 | الوكلاء والمهارات | AI Orchestration Lead | منسق CMO وSkills والذاكرة والأدوات | Multi-agent planning, structured outputs, evaluation, versioning, isolation |
 | التكاملات | Integration Lead | OAuth وadapters والمنصات الرسمية | OAuth, webhooks, API capability detection, rate limits |
 | الأمن والامتثال | Security & Compliance Lead | حماية الحسابات والبيانات وحدود التنفيذ | Threat modeling, RBAC, secret management, platform policies |
+| إعادة الهيكلة وجودة الكود | Refactoring & Code Quality Lead | مراجعة حدود المكونات، معالجة التضخم والتكرار والديون ذات الأولوية وضمان عدم تغيير السلوك | Modular design, SOLID, cohesion/coupling, dependency analysis, regression testing, [mas-refactoring](../.agents/skills/mas-refactoring/SKILL.md) |
 | الاختبارات والجودة | QA Lead | اختبارات القبول والتكامل والانحدار | Unit, integration, E2E, concurrency, fault injection |
 | البنية التحتية والنشر | DevOps Lead | حزم الاستضافة واستعادة النسخ والعمليات | Shared hosting, managed deployments, VPS, CI/CD, monitoring, backup |
 | التوثيق والتسليم | Engineering Operations Lead | سجل القرارات والحالة والتسليم ومرجعية Git | Git workflows, ADR, runbooks, handoff management |
@@ -29,3 +30,9 @@
 - CTO يجمع التسليم ويراجع النتائج ويحدث الحالة والقرار؛ المالك يعتمد أي قرار تأسيسي أو تغيير في النطاق.
 - شركات/هوية المنصات التسويقية والوكلاء داخل المنتج ليست نفس فريق التطوير.
 - لا تفترض أن أحدًا يتابع المشروع آليًا أو بشكل دائم: أعد قراءة المستندات عند تفعيل أي وكيل جديد.
+
+## فريق إعادة الهيكلة وجودة الكود
+- يعمل مع Frontend Lead وEngineering & Platform Manager وAI Orchestration Lead وQA Lead، ولا يحل محلهم.
+- يراجع كل دفعة قبل اعتبارها مكتملة: فصل المسؤوليات، حدود الوحدات، التكرار، الاعتماد الدائري، تعقيد الدوال، قابلية الاختبار، وتوافق العقود.
+- يحدد الديون ذات الأولوية ويقترح معالجة قابلة للقياس بدلاً من إعادة كتابة شاملة أو تنظيف لا ينتهي.
+- مدير الفريق دور تنظيمي مخصص من الآن؛ يُفعّل عند أول دفعة برمجية فعلية. لا توجد أعمال refactoring منفذة حاليًا لأن التطبيق لم يبدأ.
