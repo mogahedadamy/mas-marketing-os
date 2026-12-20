@@ -69,3 +69,5 @@ php artisan test
 - CI السابق: run 50619533910 لم ينشئ job، run 50619640241 سجّل `runner_id: 0`, `runner_name: ""`, `steps: []` وانتهى خلال 6 ثوانٍ؛ طلب سجله أعاد 404 BlobNotFound. لا دليل على بدء Runner ولا سبب جذري مثبت.
 - Workflow الجديد يدعم `workflow_dispatch`، يثبت lockfiles إلزاميًا ويثبت نسخة الخادم عبر `SELECT VERSION()` ويجري الاختبارات المعزولة على SQLite وMySQL منفصلتين؛ يجب التحقق من التنفيذ الفعلي على Runner متاح.
 - معيار إغلاق الفجوة: MySQL 8.4 حقيقي، DB اختبار منفصلة باسم `mas_foundation_test` ومستخدم محدود `mas_ci` على loopback؛ شغّل الاختبارات مع `DB_CONNECTION=mysql` وبيانات DB التجريبية فقط. اختبر كذلك عاملين متزامنين على نفس run باستخدام Provider Fake، وانتهاء claim وتجاهل النتيجة المتأخرة وعدم تكرار المسودة والموافقة على النسخة الدقيقة. لا تستخدم قاعدة الإنتاج مطلقًا.
+
+- CI #3 [50646073295](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50646073295) للـcommit `be160f85` فشل أيضًا قبل تنفيذ الاختبارات: job `verify` انتهى خلال 8 ثوانٍ، runner_id=0 وrunner_name فارغ وsteps=[]، سجل 404 BlobNotFound. لم يعمل Runner ولا يوجد سبب جذري مثبت؛ لا نتيجة MySQL/CI.

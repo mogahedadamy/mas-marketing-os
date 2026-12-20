@@ -26,7 +26,7 @@
 | Upgrade migration على نسخة من بيانات اختبار قديمة | نجح: أعداد جميع السجلات محفوظة وold runs بقيت Mock |
 | Composer audit --locked وnpm audit --omit=dev | لا advisories/ثغرات معروفة أبلغت عنها الأدوات وقت الفحص؛ ليس ضمانًا أمنيًا |
 | MySQL 8.4.13 | حزم Oracle الرسمية/تبعيات متحقق من SHA256؛ نجح version وتهيئة datadir. بدء الخادم فشل MY-010269 بسبب منع AF_UNIX (EPERM). لا نتائج MySQL أو concurrency فعلية |
-| GitHub Actions السابق | run [#1](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50619533910) بلا jobs؛ run [#2](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50619640241) فشل runner_id=0 وsteps=[]، سجل 404. سبب عدم إسناد Runner غير مثبت. يُراجع CI الحالي بعد الرفع |
+| GitHub Actions السابق | run [#1](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50619533910) بلا jobs؛ run [#2](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50619640241) فشل runner_id=0 وsteps=[]، سجل 404. سبب عدم إسناد Runner غير مثبت. CI #3 [50646073295](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50646073295) للـcommit `be160f85` فشل أيضًا قبل تنفيذ الاختبارات: job `verify` انتهى خلال 8 ثوانٍ، runner_id=0 وrunner_name فارغ وsteps=[]، سجل 404 BlobNotFound. لم يعمل Runner ولا يوجد سبب جذري مثبت؛ لا نتيجة MySQL/CI. |
 | Docker/shared/VPS وAI حي/LinkedIn | لم تختبر ولم تنشر |
 
 ## الحدود والديون

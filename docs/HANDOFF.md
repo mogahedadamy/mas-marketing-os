@@ -10,6 +10,7 @@
 - قاعدة MySQL: Oracle 8.4.13 official binary + SHA256، initialize نجح، بدء الخادم تعذر بسبب EPERM لإنشاء AF_UNIX؛ لم يتم التحايل. CI السابق runner_id 0 / لا خطوات، سجل 404، السبب الجذري غير معروف. `tests/Feature/MySqlConcurrentAiTest.php` وhelper يختبران تنافس عمليتي PHP في كل مرحلة بواسطة Provider Fake، لا يعدان نتيجة ناجحة حتى ينفذا على MySQL 8.4.
 - معايير الجودة: gateway بلا redirects/retries/tools، fixed HTTPS، max tokens/timeout، رفض invalid output / secret echo، رسائل أخطاء ثابتة؛ فحص الأمان المستقل أصلح binding النص المراجع وحالات 3xx وتسرّب المفتاح، لا P1 في النطاق النصي المفحوص. لا budget/intent routing/brand memory أو recovery آلي؛ لا اعتماد للإنتاج.
 - الوثائق: docs/AI_ORCHESTRATION.md وdocs/FOUNDATION_RUNBOOK.md، PROJECT_STATE.md. اضبط Mock افتراضيًا. الخطوة التالية: إثبات MySQL وCI، توجيه مقصد وذاكرة علامة وإدارة ميزانية المزوّد؛ الاعتماد الحي والتكامل الرسمي يتطلبان إذن المالك.
+- بعد الرفع: CI #3 [50646073295](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50646073295) للـcommit `be160f85` فشل أيضًا قبل تنفيذ الاختبارات: job `verify` انتهى خلال 8 ثوانٍ، runner_id=0 وrunner_name فارغ وsteps=[]، سجل 404 BlobNotFound. لم يعمل Runner ولا يوجد سبب جذري مثبت؛ لا نتيجة MySQL/CI.
 - المرجع: التزم بآخر HEAD الموثق في الفرع عبر Git؛ لا تُخمّن SHA ذاتي.
 
 ## 2026-12-20 — D-012 — CTO
