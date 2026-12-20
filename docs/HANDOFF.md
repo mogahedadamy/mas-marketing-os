@@ -9,8 +9,9 @@
 - استُعيدت إمكانية الاختبار محليًا عبر PHP 8.4.27 محمول من Debian بحزم تحقّق hash وComposer 2.11.4 موثق checksum خارج المشروع، وChromium headless مخصص للاختبار.
 - SQLite: `php artisan test` = 16 passed/224 assertions؛ PHP lint وComposer validate وtypecheck وbuild ناجحة. فحص database guard سلبي نجح؛ browser smoke نجح (script tests/Browser/smoke.py) على SQLite دائم وworker مستقل. فحص Composer audit وnpm audit production dependencies = لا advisories معلنة. ليست ضمانًا أمنيًا.
 - إصلاحات مستقلة: encrypted Inertia history، clearHistory، no-store؛ حماية اختبارات migrate:fresh من DB غير مخصصة، مراجعة revision، حماية image context من ملفات DB والأصول الخاصة، state عند التنقل السريع.
-- الحدود: CMO والكتابة والمراجعة محاكاة؛ ليس هناك AI SDK فعلي أو OAuth/نشر حقيقي أو analytics. جدولة due-time / kill switch عام / MySQL concurrency وshared/VPS/Docker غير متحققة. اختبار MySQL CI يجب قراءته بعد push؛ لا دمج/إطلاق دون إذن.
-- الخطوة التالية: قراءة CI، إصلاح مشاكل MySQL إن وجدت، ثم إكمال ProviderGateway والجدولة الفعلية والقدرات الرسمية.
+- الحدود: CMO والكتابة والمراجعة محاكاة؛ ليس هناك AI SDK فعلي أو OAuth/نشر حقيقي أو analytics. جدولة due-time / kill switch عام / MySQL concurrency وshared/VPS/Docker غير متحققة. اختبار MySQL CI غير مثبت؛ لا دمج/إطلاق دون إذن.
+- مخرجات CI بعد الرفع: CI #1 [50619533910](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50619533910) (`c0064728`) فشل دون jobs. CI #2 [50619640241](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50619640241) (`a9d5be89`، منفذ MySQL صريح 3307) فشل؛ job `verify` موجود دون steps مرئية، وطلب السجل يعيد 404 BlobNotFound. لا دليل على تنفيذ اختبارات MySQL، ولا سبب جذري مثبت. يلزم runner صالح وسجل فعلي قبل قبول المرحلة.
+- الخطوة التالية: معالجة عائق CI أو توفير MySQL 8.4 مستقل، اختبار MySQL والتزامن، ثم إكمال ProviderGateway والجدولة الفعلية والقدرات الرسمية.
 - طريقة التشغيل: docs/FOUNDATION_RUNBOOK.md.
 
 ## 2026-12-20 — D-011 / FOUNDATION-01 — CTO

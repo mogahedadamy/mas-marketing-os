@@ -30,7 +30,7 @@
 | اختبار قاعدة بيانات غير مسموحة | رفض المهاجرة قبل إنشاء DB |
 | Browser smoke محلي عبر Chromium، DB SQLite دائم وعامل حقيقي | نجح: login، فصل المحادثات، تنفيذ queue، موافقة، mock publish، mobile menu، logout/back |
 | Composer audit --locked / npm audit --omit=dev | لا advisories أو ثغرات معروفة أبلغت عنها الأدوات وقت الفحص |
-| MySQL 8.4 / CI | Workflow مجهز؛ بعد الرفع يجب التحقق من نتائج التشغيل |
+| MySQL 8.4 / CI | CI #1 [50619533910](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50619533910) (`c0064728`) فشل دون jobs. CI #2 [50619640241](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50619640241) (`a9d5be89`، منفذ MySQL صريح 3307) فشل؛ job `verify` موجود دون steps مرئية، وطلب السجل يعيد 404 BlobNotFound. لا دليل على تنفيذ اختبارات MySQL، ولا سبب جذري مثبت. يلزم runner صالح وسجل فعلي قبل قبول المرحلة. |
 | Docker / shared hosting / VPS | غير منفذ وغير متحقق |
 
 ## ما لم يتم — مخاطر وحدود واضحة
@@ -41,7 +41,7 @@
 - لا اختبار production deployment أو SSR أو تحميل كثيف؛ لا يتم تعيين حالة completed للإطلاق.
 
 ## الخطوة التالية
-1. التحقق من CI على MySQL 8.4، ومعالجة أي فشل، والتأكد من اختبارات التزامن.
+1. معالجة عائق GitHub Actions (لا خطوات مرئية أو سجل متاح)، أو توفير MySQL 8.4 فعلي محليًا؛ ثم تشغيل اختبارات MySQL والتزامن.
 2. اعتماد مسار النشر التجريبي ثم بناء ProviderGateway وCMO الذكي وSkills المتخصصة الحقيقية والموافقة بحسب الإذن.
 3. تنفيذ موعد الجدولة الفعلي، سياسات إيقاف العمليات، وربط LinkedIn رسميًا فقط بعد موافقة المالك.
 4. تحديث سجل القرارات والحالة والتسليم بعد كل دورة؛ لا إعادة تطوير دون حاجة.
