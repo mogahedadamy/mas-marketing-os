@@ -2,6 +2,11 @@
 
 يسجل CTO وكل مدير مخرجاته بعد انتهاء دورة أو توقف. يضاف آخر تسليم أعلى السجل. يجب أن يبقى PROJECT_STATE.md متوافقًا معه.
 
+## 2026-12-20 — D-012 — CTO
+- وافق المالك على الخطوة التالية: تحقق MySQL ثم AI Orchestration Engine.
+- تكليف فرق المنصة والباك إند والواجهة والهندسة والأمن؛ تطوير على الفرع الحالي المحدد. يظل Mock افتراضيًا؛ لا مفاتيح حية أو اتصالات اجتماعية أو نفقات بلا موافقة.
+- معايير القبول: مسار CMO/Writer/Reviewer حقيقي عبر Gateway مضبوط، تثبيت mode/provider/model والمهارة، استئناف آمن، اختبار أخطاء، المحافظة على بوابة الموافقة؛ سجل فحوص فعلي.
+
 ## 2026-12-20 — FOUNDATION-01 — تنفيذ PoC ومراجعة CTO
 - الفرع: `codex/foundation-01`. ارجع إلى commit الذي أضاف هذه الوثائق عبر git log؛ لا تضع SHA ذاتي مخترع.
 - الفرق: Platform (Laravel/Inertia/config/CI)، Backend (محادثات/مهام/Skills/approval/mock)، Frontend (RTL responsive chat)، QA/Security مستقل، وCTO دمج واختبار.
