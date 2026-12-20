@@ -14,6 +14,7 @@
 | [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md) | الرؤية، المتطلبات والهيكل التنظيمي |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | سجل القرارات المؤكدة والمقترحات المفتوحة |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | تصور معماري أولي غير معتمد نهائيًا |
+| [ADR-0001](docs/adr/0001-proposed-technology-stack.md) | مقارنة التقنية وتوصية CTO — مقترح غير معتمد |
 | [docs/PLATFORM_COMPLIANCE.md](docs/PLATFORM_COMPLIANCE.md) | حدود التكامل والموافقات وسلامة الحسابات |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | خطة مراحل مقترحة ومعايير قبول |
 | [docs/ENGINEERING_TEAMS.md](docs/ENGINEERING_TEAMS.md) | الفرق ومدراؤها ومسؤولياتهم |
