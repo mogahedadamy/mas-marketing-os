@@ -2,7 +2,7 @@
 
 نظام تشغيل لوكالة تسويق إلكتروني مدعومة بالذكاء الاصطناعي — مشروع MAS Smart Solution التابعة لـ Suda Technologies.
 
-**المرحلة:** تأسيس المنتج وتوثيق المتطلبات (لا يوجد تطبيق منفذ أو تكامل مفعل حتى الآن).
+**المرحلة:** FOUNDATION-01 — الحزمة التقنية معتمدة؛ التنفيذ على فرع تطوير، main مرجع التوثيق.
 **الأولوية الأولى:** العلامة الشخصية والمهنية للمؤسس على LinkedIn.
 
 ## ابدأ من هنا
@@ -14,7 +14,7 @@
 | [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md) | الرؤية، المتطلبات والهيكل التنظيمي |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | سجل القرارات المؤكدة والمقترحات المفتوحة |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | تصور معماري أولي غير معتمد نهائيًا |
-| [ADR-0001](docs/adr/0001-proposed-technology-stack.md) | مقارنة التقنية وتوصية CTO — مقترح غير معتمد |
+| [ADR-0001](docs/adr/0001-proposed-technology-stack.md) | التقنية المعتمدة والتحقق العملي المستهدف |
 | [docs/PLATFORM_COMPLIANCE.md](docs/PLATFORM_COMPLIANCE.md) | حدود التكامل والموافقات وسلامة الحسابات |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | خطة مراحل مقترحة ومعايير قبول |
 | [docs/ENGINEERING_TEAMS.md](docs/ENGINEERING_TEAMS.md) | الفرق ومدراؤها ومسؤولياتهم |
