@@ -1,0 +1,92 @@
+import type { BrandProfile, ProviderSettings } from './settings';
+
+export type RequestIntent = 'auto' | 'dialogue' | 'content' | 'strategy' | 'status' | 'advice';
+export type ResolvedIntent = Exclude<RequestIntent, 'auto'> | 'clarify' | 'unsupported' | 'memory';
+
+export interface ConversationSummary {
+    id: number;
+    title: string;
+}
+
+export interface ChatMessage {
+    id: number;
+    role: string;
+    content: string;
+    created_at: string;
+    intent?: ResolvedIntent;
+    source?: 'pipeline' | 'local';
+}
+
+export type AIMode = 'mock' | 'ai';
+
+export interface AIConfiguration {
+    configured: boolean;
+    provider: string | null;
+    model: string | null;
+    settings_version?: string | null;
+}
+
+export interface AIProvenance {
+    ai_mode: AIMode;
+    ai_provider: string | null;
+    ai_model: string | null;
+}
+
+export interface AgencyTask extends AIProvenance {
+    id: number;
+    department: string;
+    status: string;
+    summary: string;
+    run_id: number;
+    run_status: string;
+    run_error: string | null;
+    result?: string | null;
+    skill_key: string;
+    skill_version: string;
+}
+
+import type { AnalyticsSummary, AuditLogEntry, DraftVersionItem, PublicationRecord, SafetyStatus, SystemReadinessReport } from './publishing';
+
+export interface Draft extends AIProvenance {
+    id: number;
+    run_id: number;
+    revision: number;
+    content: string;
+    status: string;
+    destination_platform?: string;
+    destination_account_key?: string;
+    destination_account_label?: string;
+    execution_mode?: 'mock' | 'linkedin_api' | 'manual';
+    scheduled_for?: string | null;
+    schedule_timezone?: string;
+    approval_hash_prefix?: string | null;
+    versions?: DraftVersionItem[];
+    created_at: string;
+}
+
+export interface Conversation extends ConversationSummary {
+    private_note?: string | null;
+    messages: ChatMessage[];
+    tasks: AgencyTask[];
+    drafts: Draft[];
+}
+
+export interface SharedPageProps extends Record<string, unknown> {
+    auth?: { user: { id: number; name: string } | null };
+    flash?: { success?: string | null; error?: string | null };
+}
+
+export interface DashboardProps extends SharedPageProps {
+    conversations: ConversationSummary[];
+    activeConversation: Conversation | null;
+    mode: AIMode;
+    ai: AIConfiguration;
+    brand?: BrandProfile;
+    linkedin?: import('../components/settings/LinkedInSettings').LinkedInStatus;
+    providerSettings?: ProviderSettings;
+    safety?: SafetyStatus;
+    publications?: PublicationRecord[];
+    analytics?: AnalyticsSummary;
+    auditLogs?: AuditLogEntry[];
+    systemReadiness?: SystemReadinessReport;
+}

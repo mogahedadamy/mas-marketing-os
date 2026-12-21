@@ -1,0 +1,56 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BrandMemoryController;
+use App\Http\Controllers\ProviderSettingsController;
+use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DraftController;
+use App\Http\Controllers\HealthController;
+use App\Http\Controllers\LinkedInController;
+use App\Http\Controllers\PublicationController;
+use App\Http\Controllers\SafetyController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/health', [HealthController::class, 'public'])->name('health');
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AuthController::class, 'show'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+});
+
+// Callback checks the authenticated owner in the controller to avoid persisting a guest's OAuth code as the intended URL.
+Route::get('/linkedin/callback', [LinkedInController::class, 'callback'])->name('linkedin.callback');
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/system/readiness', [HealthController::class, 'readiness'])->name('system.readiness');
+    Route::post('/linkedin/connect', [LinkedInController::class, 'connect'])->middleware('throttle:5,1')->name('linkedin.connect');
+    Route::post('/linkedin/disconnect', [LinkedInController::class, 'disconnect'])->name('linkedin.disconnect');
+    Route::post('/safety/kill-switch', [SafetyController::class, 'toggleKillSwitch'])->name('safety.kill-switch');
+    Route::post('/safety/timezone', [SafetyController::class, 'updateTimezone'])->name('safety.timezone');
+    Route::get('/', DashboardController::class)->name('dashboard');
+    Route::post('/settings/brand', [BrandMemoryController::class, 'update'])->name('settings.brand');
+    Route::post('/settings/provider', [ProviderSettingsController::class, 'update'])->name('settings.provider');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('/conversations', [ConversationController::class, 'create'])->name('conversations.create');
+    Route::post('/conversations/{conversation}/messages', [ConversationController::class, 'message'])
+        ->whereNumber('conversation')->name('conversations.message');
+    Route::post('/drafts/{draft}/edit', [DraftController::class, 'edit'])
+        ->whereNumber('draft')->name('drafts.edit');
+    Route::post('/drafts/{draft}/approve', [DraftController::class, 'approve'])
+        ->whereNumber('draft')->name('drafts.approve');
+    Route::post('/drafts/{draft}/reject', [DraftController::class, 'reject'])
+        ->whereNumber('draft')->name('drafts.reject');
+    Route::post('/drafts/{draft}/mock-publish', [DraftController::class, 'mockPublish'])
+        ->whereNumber('draft')->name('drafts.mock-publish');
+    Route::post('/drafts/{draft}/schedule', [PublicationController::class, 'schedule'])
+        ->whereNumber('draft')->name('drafts.schedule');
+    Route::post('/drafts/{draft}/manual-copy', [PublicationController::class, 'manualCopy'])
+        ->whereNumber('draft')->name('drafts.manual-copy');
+    Route::post('/publications/{publication}/reschedule', [PublicationController::class, 'reschedule'])
+        ->whereNumber('publication')->name('publications.reschedule');
+    Route::post('/publications/{publication}/cancel', [PublicationController::class, 'cancel'])
+        ->whereNumber('publication')->name('publications.cancel');
+    Route::post('/publications/{publication}/analytics/sync', [PublicationController::class, 'syncAnalytics'])
+        ->whereNumber('publication')->name('publications.analytics.sync');
+});

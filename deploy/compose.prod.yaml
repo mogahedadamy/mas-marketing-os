@@ -1,0 +1,62 @@
+# Production-oriented Docker Compose stack for VPS (place behind Caddy/Nginx TLS reverse proxy).
+# Managed automatically by deploy/install-vps.sh and deploy/update-vps.sh.
+x-app-common: &app-common
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile.prod
+    target: app
+  env_file:
+    - ../.env
+  environment:
+    DB_CONNECTION: mysql
+    DB_HOST: db
+    DB_PORT: "3306"
+  volumes:
+    - mas_storage:/app/storage/app
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.prod
+      target: web
+    ports:
+      - "${MAS_HTTP_BIND:-127.0.0.1:8080}:8080"
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  app:
+    <<: *app-common
+
+  worker:
+    <<: *app-common
+    command: ["php", "artisan", "queue:work", "database", "--sleep=2", "--tries=1", "--timeout=30", "--max-time=3600"]
+
+  scheduler:
+    <<: *app-common
+    command: ["php", "artisan", "schedule:work"]
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: "${DB_DATABASE:-mas_marketing_os}"
+      MYSQL_USER: "${DB_USERNAME:-mas}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+    volumes:
+      - mas_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  mas_mysql:
+  mas_storage:

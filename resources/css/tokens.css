@@ -1,0 +1,62 @@
+:root {
+    font-family: 'Tahoma', 'Arial', sans-serif;
+    color: #172c2a;
+    background: #f5f7f5;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    --canvas: #f5f7f5;
+    --surface: #fff;
+    --ink: #172c2a;
+    --muted: #576b65;
+    --line: #dce7e2;
+    --primary: #116b54;
+    --primary-dark: #0a5543;
+    --primary-soft: #e5f3ec;
+    --warning: #80531b;
+    --warning-soft: #fdf2dc;
+    --error: #a33837;
+    --error-soft: #fae8e7;
+    --radius: 16px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 300px; }
+button, input, textarea { font: inherit; }
+button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .6; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #72b69f; outline-offset: 2px; }
+a { color: inherit; text-decoration: none; }
+button, a { touch-action: manipulation; }
+img { display: block; max-width: 100%; }
+p, h1, h2, h3 { margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); clip-path: inset(50%); border: 0; white-space: nowrap; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 11px 17px; border: 1px solid transparent; border-radius: 10px; font-weight: 700; font-size: 13px; line-height: 1.4; transition: background-color .15s, box-shadow .15s; }
+.primary { background: var(--primary); color: white; }
+.primary:not(:disabled):hover { background: var(--primary-dark); }
+.outline { color: var(--ink); background: white; border-color: var(--line); }
+.outline:not(:disabled):hover { background: var(--canvas); }
+.small { font-size: 12px; min-height: 36px; padding: 8px 11px; }
+.icon-button { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 11px; background: transparent; border: 1px solid transparent; color: var(--muted); flex: 0 0 auto; }
+.icon-button:not(:disabled):hover { background: var(--primary-soft); color: var(--primary); }
+.brand-mark { display: flex; align-items: center; gap: 11px; color: var(--ink); width: fit-content; }
+.brand-icon { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 14px; background: var(--primary); color: white; flex: 0 0 auto; }
+.brand-name { display: flex; flex-direction: column; gap: 1px; }
+.brand-name strong { font-size: 24px; font-weight: 800; line-height: 1; letter-spacing: -.6px; }
+.brand-name small { font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: 1px; }
+.avatar { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 12px; flex: 0 0 auto; font-weight: 700; font-size: 16px; }
+.avatar-owner { background: #e8ece9; color: #285b4b; }
+.avatar-bot { background: var(--primary); color: #fff; }
+.form-error { color: var(--error); font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
+.flash-notice { display: flex; align-items: flex-start; gap: 9px; margin: 10px 22px 4px; padding: 12px 15px; border-radius: 12px; font-size: 13px; line-height: 1.65; color: var(--primary-dark); background: var(--primary-soft); }
+.flash-notice svg { flex: 0 0 auto; margin-top: 2px; }
+.flash-notice.is-error { background: var(--error-soft); color: var(--error); }
+.state-pill { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 7px; line-height: 1.35; padding: 5px 8px; max-width: 100%; overflow-wrap: anywhere; }
+.state-pill.warning { background: var(--warning-soft); color: var(--warning); }
+.state-pill.success { background: var(--primary-soft); color: var(--primary-dark); }
+.state-pill.progress { background: #e4eff8; color: #245480; }
+.state-pill.error { background: var(--error-soft); color: var(--error); }
+.state-pill.muted { background: #edf0ee; color: var(--muted); }
+.spinner { animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
