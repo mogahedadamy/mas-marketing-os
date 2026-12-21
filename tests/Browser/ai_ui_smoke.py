@@ -39,6 +39,7 @@ with sync_playwright() as p:
     for ready in [False, True]:
         fixture=copy.deepcopy(base)
         fixture['props']['ai']['configured']=ready
+        fixture['props']['linkedin'] = dict(configured=ready,connected=ready,expired=False,name='Fixture Member' if ready else None,expires_at=None)
         errors=[]
         submits=[]
         refresh=[]
@@ -129,6 +130,14 @@ with sync_playwright() as p:
         page.get_by_role('button',name='إعدادات الوكالة').click()
         dialog = page.get_by_role('dialog',name='إعدادات الوكالة')
         expect(dialog.locator('#brand-profile')).to_have_value('ملف مهني تجريبي')
+        dialog.get_by_role('button',name='LinkedIn').click()
+        if ready:
+            expect(dialog.get_by_text('Fixture Member')).to_be_visible()
+            page.once('dialog',lambda d:d.dismiss())
+            dialog.get_by_text('حذف الربط المحلي').click()
+            assert not any(path.startswith('/linkedin/') for path, _ in submits)
+        else:
+            expect(dialog.get_by_text('يلزم إعداد تطبيق',exact=False)).to_be_visible()
         dialog.get_by_role('button',name='مزوّد الذكاء الاصطناعي').click()
         expect(dialog.locator('.provider-metrics')).to_contain_text('$0.20')
         dialog.locator('#key-action').select_option('replace')

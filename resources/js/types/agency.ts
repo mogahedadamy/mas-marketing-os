@@ -72,5 +72,6 @@ export interface DashboardProps extends SharedPageProps {
     mode: AIMode;
     ai: AIConfiguration;
     brand?: BrandProfile;
+    linkedin?: import('../components/settings/LinkedInSettings').LinkedInStatus;
     providerSettings?: ProviderSettings;
 }

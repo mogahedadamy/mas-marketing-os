@@ -66,3 +66,9 @@
 @media (max-width: 340px) {
     .topbar-title strong { display: none; }
 }
+.settings-tabs { grid-template-columns: 1fr 1.4fr 1fr; }
+@media (max-width: 520px) {
+    .settings-tabs { padding: 7px; gap: 2px; }
+    .settings-tabs button { padding: 4px; font-size: 12px; }
+    .settings-tabs button svg { display: none; }
+}

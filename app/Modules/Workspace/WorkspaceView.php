@@ -3,6 +3,7 @@
 namespace App\Modules\Workspace;
 
 use App\Models\Conversation;
+use App\Modules\LinkedIn\LinkedInConnection;
 use App\Modules\Memory\ConversationMemory;
 use App\Models\Draft;
 use App\Models\Message;
@@ -20,6 +21,7 @@ final class WorkspaceView
         private readonly BrandMemory $brand,
         private readonly ConversationMemory $memory,
         private readonly ProviderManagement $providers,
+        private readonly LinkedInConnection $linkedin,
     ) {}
 
     public function dashboard(User $owner, ?int $conversationId): array
@@ -38,6 +40,7 @@ final class WorkspaceView
             'ai' => $this->configuration->publicStatus($owner->id),
             'brand' => $this->brand->view($owner),
             'providerSettings' => $this->providers->view($owner->id),
+            'linkedin' => $this->linkedin->view($owner->id),
         ];
     }
 

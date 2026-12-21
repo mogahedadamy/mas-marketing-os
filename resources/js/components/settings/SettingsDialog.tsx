@@ -1,3 +1,4 @@
+import { LinkedInSettings, type LinkedInStatus } from './LinkedInSettings';
 import { Brain, KeyRound, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { BrandProfile, ProviderSettings as ProviderProfile } from '../../types/settings';
@@ -5,14 +6,15 @@ import { BrandSettings } from './BrandSettings';
 import { ProviderSettings } from './ProviderSettings';
 
 interface SettingsDialogProps {
+    linkedin?: LinkedInStatus;
     brand: BrandProfile;
     provider: ProviderProfile;
     onClose: () => void;
 }
 
-export function SettingsDialog({ brand, provider, onClose }: SettingsDialogProps) {
+export function SettingsDialog({ brand, provider, linkedin, onClose }: SettingsDialogProps) {
     const dialog = useRef<HTMLDialogElement>(null);
-    const [tab, setTab] = useState<'brand' | 'provider'>('brand');
+    const [tab, setTab] = useState<'brand' | 'provider' | 'linkedin'>('brand');
     useEffect(() => {
         const element = dialog.current;
         element?.showModal();
@@ -35,9 +37,10 @@ export function SettingsDialog({ brand, provider, onClose }: SettingsDialogProps
                     <button type="button" className={tab === 'provider' ? 'active' : ''} aria-pressed={tab === 'provider'} onClick={() => setTab('provider')}>
                         <KeyRound size={18} aria-hidden="true" /> مزوّد الذكاء الاصطناعي
                     </button>
+                    <button type="button" className={tab === 'linkedin' ? 'active' : ''} aria-pressed={tab === 'linkedin'} onClick={() => setTab('linkedin')}>LinkedIn</button>
                 </nav>
                 <div className="settings-body">
-                    {tab === 'brand' ? <BrandSettings brand={brand} /> : <ProviderSettings settings={provider} />}
+                    {tab === 'linkedin' ? <LinkedInSettings account={linkedin} /> : tab === 'brand' ? <BrandSettings brand={brand} /> : <ProviderSettings settings={provider} />}
                 </div>
             </div>
         </dialog>

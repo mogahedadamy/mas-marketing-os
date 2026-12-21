@@ -11,7 +11,7 @@ import type { DashboardProps } from '../types/agency';
 import { emptyBrand, emptyProvider } from '../types/settings';
 import { SettingsDialog } from '../components/settings/SettingsDialog';
 
-export default function Dashboard({ conversations, activeConversation, mode, ai, auth, flash, brand = emptyBrand, providerSettings = emptyProvider }: DashboardProps) {
+export default function Dashboard({ conversations, activeConversation, mode, ai, auth, flash, linkedin, brand = emptyBrand, providerSettings = emptyProvider }: DashboardProps) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [openingConversation, setOpeningConversation] = useState(false);
@@ -47,7 +47,7 @@ export default function Dashboard({ conversations, activeConversation, mode, ai,
                     </div>
                 )}
             </div>
-            {settingsOpen && <SettingsDialog brand={brand} provider={providerSettings} onClose={() => setSettingsOpen(false)} />}
+            {settingsOpen && <SettingsDialog linkedin={linkedin} brand={brand} provider={providerSettings} onClose={() => setSettingsOpen(false)} />}
         </div>
     );
 }

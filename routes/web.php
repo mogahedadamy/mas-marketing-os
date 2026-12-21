@@ -6,6 +6,7 @@ use App\Http\Controllers\ProviderSettingsController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DraftController;
+use App\Http\Controllers\LinkedInController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -13,7 +14,12 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 });
 
+// Callback checks the authenticated owner in the controller to avoid persisting a guest's OAuth code as the intended URL.
+Route::get('/linkedin/callback', [LinkedInController::class, 'callback'])->name('linkedin.callback');
+
 Route::middleware('auth')->group(function (): void {
+    Route::post('/linkedin/connect', [LinkedInController::class, 'connect'])->middleware('throttle:5,1')->name('linkedin.connect');
+    Route::post('/linkedin/disconnect', [LinkedInController::class, 'disconnect'])->name('linkedin.disconnect');
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::post('/settings/brand', [BrandMemoryController::class, 'update'])->name('settings.brand');
     Route::post('/settings/provider', [ProviderSettingsController::class, 'update'])->name('settings.provider');
