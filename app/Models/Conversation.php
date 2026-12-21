@@ -9,11 +9,16 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Conversation extends Model
 {
-    protected $fillable = ['title'];
+    protected $fillable = ['title', 'brand_id'];
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
     }
 
     public function messages(): HasMany

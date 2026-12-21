@@ -12,9 +12,17 @@ final class ConversationController
 {
     public function create(Request $request): RedirectResponse
     {
-        $data = $request->validate(['title' => ['nullable', 'string', 'max:120']]);
+        $data = $request->validate([
+            'title' => ['nullable', 'string', 'max:120'],
+            'brand_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $brandId = isset($data['brand_id']) ? (int) $data['brand_id'] : null;
+        if ($brandId !== null) {
+            \App\Models\Brand::query()->where('user_id', $request->user()->id)->findOrFail($brandId);
+        }
         $conversation = $request->user()->conversations()->create([
             'title' => trim($data['title'] ?? '') ?: 'محادثة جديدة',
+            'brand_id' => $brandId,
         ]);
 
         return redirect()->route('dashboard', ['conversation' => $conversation->id]);

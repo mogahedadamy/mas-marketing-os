@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\AgencyWorkbenchController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BrandCatalogController;
 use App\Http\Controllers\BrandMemoryController;
+use App\Http\Controllers\PlatformAccountController;
 use App\Http\Controllers\ProviderSettingsController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
@@ -65,4 +67,9 @@ Route::middleware('auth')->group(function (): void {
         ->whereNumber('item')->name('community.copy');
     Route::post('/community/items/{item}/dismiss', [AgencyWorkbenchController::class, 'dismissCommunityItem'])
         ->whereNumber('item')->name('community.dismiss');
+    Route::post('/brands', [BrandCatalogController::class, 'store'])->name('brands.store');
+    Route::post('/brands/{brand}', [BrandCatalogController::class, 'update'])->whereNumber('brand')->name('brands.update');
+    Route::delete('/brands/{brand}', [BrandCatalogController::class, 'destroy'])->whereNumber('brand')->name('brands.destroy');
+    Route::post('/platforms/accounts', [PlatformAccountController::class, 'store'])->name('platforms.accounts.store');
+    Route::delete('/platforms/accounts/{account}', [PlatformAccountController::class, 'destroy'])->whereNumber('account')->name('platforms.accounts.destroy');
 });

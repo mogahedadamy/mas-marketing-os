@@ -40,6 +40,7 @@ final class SubmitWork
                 (int) $conversation->user_id,
                 $selection['ai_mode'],
                 isset($expected['expected_brand_revision']) ? (int) $expected['expected_brand_revision'] : null,
+                $conversation->brand_id,
             );
             $message = $conversation->messages()->create([
                 'role' => 'owner',
