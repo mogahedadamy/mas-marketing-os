@@ -38,6 +38,12 @@ abstract class TestCase extends BaseTestCase
         $config->set('mas_ai.provider', null);
         $config->set('mas_ai.model', null);
         $config->set('mas_ai.openai_key', null);
+        $config->set('linkedin.enabled', false);
+        $config->set('linkedin.publish_enabled', false);
+        $config->set('linkedin.analytics_enabled', false);
+        $config->set('linkedin.client_id', null);
+        $config->set('linkedin.client_secret', null);
+        $config->set('linkedin.redirect_uri', null);
         Http::preventStrayRequests();
 
         return $app;

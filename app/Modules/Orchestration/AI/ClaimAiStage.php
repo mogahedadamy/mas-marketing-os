@@ -4,6 +4,7 @@ namespace App\Modules\Orchestration\AI;
 
 use App\Models\PipelineRun;
 use App\Modules\Providers\AttemptBudget;
+use App\Modules\Safety\GlobalKillSwitch;
 use App\Modules\AI\AiFailure;
 use App\Modules\AI\AiStage;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ final class ClaimAiStage
         private readonly StageTasks $tasks,
         private readonly StageFailures $failures,
         private readonly AttemptBudget $budget,
+        private readonly GlobalKillSwitch $killSwitch,
     ) {}
 
     public function claim(int $runId, AiStage $stage): ?StageClaim
@@ -22,6 +24,12 @@ final class ClaimAiStage
         return DB::transaction(function () use ($runId, $stage): ?StageClaim {
             $run = PipelineRun::query()->lockForUpdate()->find($runId);
             if ($run === null || $run->ai_mode !== 'ai' || $this->failures->expire($run) || $run->status !== 'queued') {
+                return null;
+            }
+            $ownerId = (int) $run->conversation()->value('user_id');
+            if ($this->killSwitch->isPaused($ownerId)) {
+                $this->failures->stop($run, GlobalKillSwitch::PAUSED_MESSAGE);
+
                 return null;
             }
             try {

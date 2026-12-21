@@ -7,6 +7,8 @@ use App\Modules\AI\AiStage;
 use App\Modules\AI\ProviderGateway;
 use App\Modules\BrandMemory\BrandMemory;
 use App\Modules\Providers\AttemptBudget;
+use App\Modules\Safety\GlobalKillSwitch;
+use App\Models\PipelineRun;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -18,6 +20,7 @@ final class RunAiPipeline
         private readonly ProviderGateway $provider,
         private readonly AttemptBudget $budget,
         private readonly BrandMemory $brandMemory,
+        private readonly GlobalKillSwitch $killSwitch,
     ) {}
 
     public function execute(int $runId, ?string $department): void
@@ -35,6 +38,14 @@ final class RunAiPipeline
         }
         try {
             // No DB transaction or lock is held while the provider runs.
+            $ownerId = (int) PipelineRun::query()->whereKey($claim->runId)
+                ->join('conversations', 'conversations.id', '=', 'pipeline_runs.conversation_id')
+                ->value('conversations.user_id');
+            if ($this->killSwitch->isPaused($ownerId)) {
+                $this->checkpoints->fail($claim, GlobalKillSwitch::PAUSED_MESSAGE);
+
+                return;
+            }
             $this->brandMemory->assertCanShare($claim->runId);
             $this->budget->dispatch($claim->runId, $claim->token, $stage, $claim->provider, $claim->model);
             $result = $this->provider->generate($claim->provider, $claim->model, $stage, $claim->instructions, $claim->context, $claim->runId, $claim->token);

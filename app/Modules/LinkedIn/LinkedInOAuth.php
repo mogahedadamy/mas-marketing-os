@@ -42,10 +42,18 @@ final class LinkedInOAuth
             ]);
         $token = $response->json('access_token');
         $ttl = $response->json('expires_in');
+        $rawScope = $response->json('scope');
         if (! $response->ok() || ! is_string($token) || ! preg_match('/^[!-~]{1,8192}$/D', $token)
             || ! is_int($ttl) || $ttl < 1 || $ttl > 31536000) {
             throw new RuntimeException('Invalid LinkedIn token response.');
         }
+
+        $scopes = is_string($rawScope)
+            ? array_values(array_unique(array_filter(
+                preg_split('/[\s,]+/', trim($rawScope)) ?: [],
+                fn (string $s): bool => preg_match('/^[A-Za-z0-9_.:-]{1,64}$/D', $s) === 1,
+            )))
+            : ['openid', 'profile'];
 
         $profile = Http::withToken($token)->acceptJson()->withoutRedirecting()->connectTimeout(4)->timeout(10)
             ->get('https://api.linkedin.com/v2/userinfo');
@@ -60,6 +68,11 @@ final class LinkedInOAuth
             $name = null;
         }
 
-        return ['token' => $token, 'expires_at' => $issued + $ttl, 'identity' => compact('sub', 'name')];
+        return [
+            'token' => $token,
+            'expires_at' => $issued + $ttl,
+            'identity' => compact('sub', 'name'),
+            'scopes' => $scopes,
+        ];
     }
 }

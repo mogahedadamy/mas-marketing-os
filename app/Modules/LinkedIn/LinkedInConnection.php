@@ -10,7 +10,11 @@ use RuntimeException;
 
 final class LinkedInConnection
 {
-    public function __construct(private readonly LinkedInOAuth $oauth) {}
+    public function __construct(
+        private readonly LinkedInOAuth $oauth,
+        private readonly LinkedInCapabilities $capabilities,
+        private readonly \App\Modules\Audit\AuditLogService $audit,
+    ) {}
 
     public function view(int $ownerId): array
     {
@@ -31,6 +35,7 @@ final class LinkedInConnection
             'configured' => $configured, 'connected' => $row !== null && ! $expired,
             'expired' => $expired, 'name' => $name,
             'expires_at' => $row ? gmdate('c', (int) $row->expires_at) : null,
+            'capabilities' => $this->capabilities->matrix($ownerId),
         ];
     }
 
@@ -68,15 +73,40 @@ final class LinkedInConnection
 
         $data = $this->oauth->exchange($code);
 
-        return $this->row($ownerId)->where('state_digest', $claim)->update([
-            'state_digest' => null, 'identity' => Crypt::encrypt($data['identity']),
-            'access_token' => Crypt::encryptString($data['token']), 'expires_at' => $data['expires_at'],
+        $saved = $this->row($ownerId)->where('state_digest', $claim)->update([
+            'state_digest' => null,
+            'identity' => Crypt::encrypt($data['identity']),
+            'granted_scopes' => json_encode($data['scopes'], JSON_THROW_ON_ERROR),
+            'access_token' => Crypt::encryptString($data['token']),
+            'expires_at' => $data['expires_at'],
         ]) === 1;
+
+        if ($saved) {
+            $this->audit->record(
+                $ownerId,
+                'linkedin.identity_connected',
+                'completed',
+                'تم ربط هوية LinkedIn فقط دون تفعيل صلاحيات نشر تلقائيًا.',
+                'linkedin',
+                $ownerId,
+                ['scopes' => implode(' ', $data['scopes'])],
+            );
+        }
+
+        return $saved;
     }
 
     public function disconnect(int $ownerId): void
     {
         $this->row($ownerId)->delete();
+        $this->audit->record(
+            $ownerId,
+            'linkedin.disconnected',
+            'completed',
+            'تم حذف ربط LinkedIn المحلي.',
+            'linkedin',
+            $ownerId,
+        );
     }
 
     private function row(int $ownerId): \Illuminate\Database\Query\Builder

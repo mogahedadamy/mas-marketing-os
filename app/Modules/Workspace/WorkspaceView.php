@@ -9,8 +9,10 @@ use App\Models\Draft;
 use App\Models\Message;
 use App\Models\PipelineRun;
 use App\Modules\AI\AiConfiguration;
+use App\Modules\Audit\AuditLogService;
 use App\Modules\BrandMemory\BrandMemory;
 use App\Modules\Providers\ProviderManagement;
+use App\Modules\Safety\GlobalKillSwitch;
 use App\Models\Task;
 use App\Models\User;
 
@@ -22,6 +24,8 @@ final class WorkspaceView
         private readonly ConversationMemory $memory,
         private readonly ProviderManagement $providers,
         private readonly LinkedInConnection $linkedin,
+        private readonly GlobalKillSwitch $killSwitch,
+        private readonly AuditLogService $audit,
     ) {}
 
     public function dashboard(User $owner, ?int $conversationId): array
@@ -41,6 +45,8 @@ final class WorkspaceView
             'brand' => $this->brand->view($owner),
             'providerSettings' => $this->providers->view($owner->id),
             'linkedin' => $this->linkedin->view($owner->id),
+            'safety' => $this->killSwitch->view($owner->id),
+            'auditLogs' => $this->audit->recent($owner->id, 25),
         ];
     }
 

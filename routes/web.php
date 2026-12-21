@@ -7,6 +7,7 @@ use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DraftController;
 use App\Http\Controllers\LinkedInController;
+use App\Http\Controllers\SafetyController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -20,6 +21,8 @@ Route::get('/linkedin/callback', [LinkedInController::class, 'callback'])->name(
 Route::middleware('auth')->group(function (): void {
     Route::post('/linkedin/connect', [LinkedInController::class, 'connect'])->middleware('throttle:5,1')->name('linkedin.connect');
     Route::post('/linkedin/disconnect', [LinkedInController::class, 'disconnect'])->name('linkedin.disconnect');
+    Route::post('/safety/kill-switch', [SafetyController::class, 'toggleKillSwitch'])->name('safety.kill-switch');
+    Route::post('/safety/timezone', [SafetyController::class, 'updateTimezone'])->name('safety.timezone');
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::post('/settings/brand', [BrandMemoryController::class, 'update'])->name('settings.brand');
     Route::post('/settings/provider', [ProviderSettingsController::class, 'update'])->name('settings.provider');

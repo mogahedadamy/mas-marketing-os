@@ -10,9 +10,11 @@ use App\Modules\AI\AiConfiguration;
 use App\Modules\AI\AiStage;
 use App\Modules\BrandMemory\BrandMemory;
 use App\Modules\Orchestration\AI\DialogueContext;
+use App\Modules\Safety\GlobalKillSwitch;
 use App\Modules\Skills\SkillDefinition;
 use App\Modules\Skills\SkillsCatalog;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class SubmitWork
 {
@@ -21,6 +23,7 @@ final class SubmitWork
         private readonly AiConfiguration $configuration,
         private readonly BrandMemory $brandMemory,
         private readonly DialogueContext $dialogueContext,
+        private readonly GlobalKillSwitch $killSwitch,
     ) {}
 
     public function submit(Conversation $conversation, string $content, array $expected = []): PipelineRun
@@ -28,6 +31,9 @@ final class SubmitWork
         return DB::transaction(function () use ($conversation, $content, $expected): PipelineRun {
             User::query()->lockForUpdate()->findOrFail($conversation->user_id);
             $selection = $this->configuration->capture($expected, (int) $conversation->user_id);
+            if ($selection['ai_mode'] === 'ai' && $this->killSwitch->isPaused((int) $conversation->user_id)) {
+                throw ValidationException::withMessages(['content' => GlobalKillSwitch::PAUSED_MESSAGE]);
+            }
             $dialogue = ($expected['intent'] ?? null) === 'dialogue';
             $context = $dialogue ? $this->dialogueContext->capture($conversation, $selection, $expected) : null;
             $snapshot = $dialogue ? null : $this->brandMemory->snapshot(
