@@ -95,6 +95,27 @@ export interface AuditLogEntry {
     created_at: string | null;
 }
 
+export interface SystemReadinessCheck {
+    key: string;
+    label: string;
+    ok: boolean;
+    detail: string;
+}
+
+export interface SystemReadinessReport {
+    ok: boolean;
+    hosting_mode: 'active_worker' | 'limited_manual';
+    hosting_mode_label: string;
+    db_driver: string;
+    scheduler_active: boolean;
+    scheduler_last_tick: string | null;
+    queued_jobs: number;
+    failed_jobs: number;
+    pending_schedules: number;
+    kill_switch_paused: boolean;
+    checks: SystemReadinessCheck[];
+}
+
 export const defaultSafetyStatus: SafetyStatus = {
     paused: false,
     reason: null,

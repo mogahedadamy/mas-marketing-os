@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Clock, ShieldAlert, ShieldCheck } from 'lucide-react';
-import type { SafetyStatus } from '../../types/publishing';
+import type { SafetyStatus, SystemReadinessReport } from '../../types/publishing';
+import { SystemReadinessCard } from './SystemReadinessCard';
 
 const COMMON_TIMEZONES = [
     'Africa/Khartoum',
@@ -13,7 +14,7 @@ const COMMON_TIMEZONES = [
     'America/Los_Angeles',
 ];
 
-export function SafetySettings({ safety }: { safety: SafetyStatus }) {
+export function SafetySettings({ safety, readiness }: { safety: SafetyStatus; readiness?: SystemReadinessReport }) {
     const pauseForm = useForm({
         paused: !safety.paused,
         reason: safety.reason ?? '',
@@ -88,6 +89,8 @@ export function SafetySettings({ safety }: { safety: SafetyStatus }) {
                     <button type="submit" className="button primary small" disabled={tzForm.processing}>حفظ المنطقة الزمنية</button>
                 </div>
             </form>
+
+            <SystemReadinessCard readiness={readiness} />
         </div>
     );
 }

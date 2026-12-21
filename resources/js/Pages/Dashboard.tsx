@@ -27,6 +27,7 @@ export default function Dashboard({
     publications = [],
     analytics,
     auditLogs = [],
+    systemReadiness,
 }: DashboardProps) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
@@ -74,7 +75,7 @@ export default function Dashboard({
                     </div>
                 )}
             </div>
-            {settingsOpen && <SettingsDialog linkedin={linkedin} brand={brand} provider={providerSettings} safety={safety} onClose={() => setSettingsOpen(false)} />}
+            {settingsOpen && <SettingsDialog linkedin={linkedin} brand={brand} provider={providerSettings} safety={safety} readiness={systemReadiness} onClose={() => setSettingsOpen(false)} />}
         </div>
     );
 }

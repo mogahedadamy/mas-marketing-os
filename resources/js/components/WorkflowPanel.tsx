@@ -3,6 +3,7 @@ import type { Conversation } from '../types/agency';
 import type { AnalyticsSummary, AuditLogEntry, PublicationRecord, SafetyStatus } from '../types/publishing';
 import { AnalyticsPanel } from './AnalyticsPanel';
 import { AuditLogPanel } from './AuditLogPanel';
+import { CalendarPanel } from './CalendarPanel';
 import { DraftCard } from './DraftCard';
 import { PublishingHistory } from './PublishingHistory';
 import { groupTasks, RunTaskGroup } from './RunTaskGroup';
@@ -52,6 +53,7 @@ export function WorkflowPanel({
                     ))
                 )}
             </section>
+            <CalendarPanel publications={publications} defaultTimezone={timezone} />
             <PublishingHistory publications={publications} defaultTimezone={timezone} />
             <AnalyticsPanel analytics={analytics} />
             <AuditLogPanel logs={auditLogs} />

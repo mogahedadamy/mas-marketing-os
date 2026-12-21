@@ -37,6 +37,7 @@ with sync_playwright() as p:
     expect(page.get_by_text("الأتمتة الجماعية أو التحايل على القيود")).to_be_visible()
 
     page.get_by_role("button", name="الأمان والنشر").click()
+    expect(page.get_by_text("جاهزية التشغيل والاستضافة")).to_be_visible()
     page.get_by_label("سبب الإيقاف (اختياري)").fill("اختبار الإيقاف الفوري")
     page.get_by_role("button", name="تفعيل الإيقاف الفوري لكل العمليات الخارجية").click()
     page.get_by_role("button", name="إغلاق إعدادات الوكالة").click()
@@ -60,6 +61,7 @@ with sync_playwright() as p:
     expect(page.get_by_text("بصمة الموافقة:")).to_be_visible()
     page.get_by_role("button", name="تأكيد الجدولة للنسخة المعتمدة").click()
     expect(page.get_by_text("سجل النشر والجدولة")).to_be_visible()
+    page.get_by_text("تقويم المحتوى", exact=True).click()
     expect(page.get_by_role("button", name="إلغاء الجدولة")).to_be_visible()
     page.get_by_role("button", name="إلغاء الجدولة").click()
     expect(page.get_by_text("ملغى")).to_be_visible()

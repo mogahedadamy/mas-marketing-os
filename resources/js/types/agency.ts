@@ -45,7 +45,7 @@ export interface AgencyTask extends AIProvenance {
     skill_version: string;
 }
 
-import type { AnalyticsSummary, AuditLogEntry, DraftVersionItem, PublicationRecord, SafetyStatus } from './publishing';
+import type { AnalyticsSummary, AuditLogEntry, DraftVersionItem, PublicationRecord, SafetyStatus, SystemReadinessReport } from './publishing';
 
 export interface Draft extends AIProvenance {
     id: number;
@@ -88,4 +88,5 @@ export interface DashboardProps extends SharedPageProps {
     publications?: PublicationRecord[];
     analytics?: AnalyticsSummary;
     auditLogs?: AuditLogEntry[];
+    systemReadiness?: SystemReadinessReport;
 }

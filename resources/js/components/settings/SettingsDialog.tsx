@@ -2,7 +2,7 @@ import { LinkedInSettings, type LinkedInStatus } from './LinkedInSettings';
 import { Brain, KeyRound, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { BrandProfile, ProviderSettings as ProviderProfile } from '../../types/settings';
-import { defaultSafetyStatus, type SafetyStatus } from '../../types/publishing';
+import { defaultSafetyStatus, type SafetyStatus, type SystemReadinessReport } from '../../types/publishing';
 import { BrandSettings } from './BrandSettings';
 import { ProviderSettings } from './ProviderSettings';
 import { SafetySettings } from './SafetySettings';
@@ -12,10 +12,11 @@ interface SettingsDialogProps {
     brand: BrandProfile;
     provider: ProviderProfile;
     safety?: SafetyStatus;
+    readiness?: SystemReadinessReport;
     onClose: () => void;
 }
 
-export function SettingsDialog({ brand, provider, linkedin, safety = defaultSafetyStatus, onClose }: SettingsDialogProps) {
+export function SettingsDialog({ brand, provider, linkedin, safety = defaultSafetyStatus, readiness, onClose }: SettingsDialogProps) {
     const dialog = useRef<HTMLDialogElement>(null);
     const [tab, setTab] = useState<'brand' | 'provider' | 'linkedin' | 'safety'>('brand');
     useEffect(() => {
@@ -46,7 +47,7 @@ export function SettingsDialog({ brand, provider, linkedin, safety = defaultSafe
                     </button>
                 </nav>
                 <div className="settings-body">
-                    {tab === 'linkedin' ? <LinkedInSettings account={linkedin} /> : tab === 'safety' ? <SafetySettings safety={safety} /> : tab === 'brand' ? <BrandSettings brand={brand} /> : <ProviderSettings settings={provider} />}
+                    {tab === 'linkedin' ? <LinkedInSettings account={linkedin} /> : tab === 'safety' ? <SafetySettings safety={safety} readiness={readiness} /> : tab === 'brand' ? <BrandSettings brand={brand} /> : <ProviderSettings settings={provider} />}
                 </div>
             </div>
         </dialog>
