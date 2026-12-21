@@ -1,5 +1,13 @@
 # الحالة الحالية — MAS Marketing OS
 
+## 2026-12-21 — LI-02 وإغلاق فجوة MySQL 8.4 (AGY / D-017)
+[دليل LI-02 والعقود والتشغيل](docs/LI02_PUBLISHING.md). نُفّذت دفعة LI-02 كاملة ورُفعت فورًا على `codex/foundation-01` (`a9abeb8` مفتاح الإيقاف العام ومصفوفة صلاحيات LinkedIn وسجل التدقيق، `6a729c1` إصدارات المسودات والجدولة ومنع التكرار ومحول LinkedIn `/rest/posts` وأساس التحليلات واختبار تزامن النشر، `e6eb552` الواجهة المتجاوبة واختبار `li02_ui_smoke.py`). لا اتصال حي أو مفاتيح حية أو نشر خارجي أو دمج إلى `main`.
+- **MySQL 8.4.13 الفعلي (Docker معزول `mas_foundation_test` / `mas_ci` على `127.0.0.1:3307`، `SELECT VERSION()` = `8.4.13`):** نجح **130 اختبارًا (1336 تحققًا)، 0 فشل، 0 مؤجل**، شاملة اختبارات التزامن الثلاثة (`MySqlConcurrentAiTest` ×2 و`MySqlConcurrentPublishingTest` ×1) تحت قفل InnoDB الفعلي.
+- **SQLite in-memory:** نجح **127 اختبارًا (1283 تحققًا)** مع تخطّي اختبارات MySQL الثلاثة فقط.
+- **فحص الشيفرة والبناء والمتصفح:** `composer validate --strict`، `php -l` لـ **156 ملف PHP**، `npm run typecheck`، `npm run build`، وجميع اختبارات Chromium الثلاثة (`smoke.py`، `ai_ui_smoke.py`، `li02_ui_smoke.py`) على مقاسات `1440px` و`390px` و`320px` دون أخطاء صفحة أو خروج أفقي.
+- **جودة الكود (`mas-refactoring`):** أكبر ملف PHP إنتاجي `PublicationWorker.php` (315 سطرًا، دون عتبة 350)، وأكبر ملف TS/TSX `PublishingHistory.tsx` (150 سطرًا، دون عتبة 300).
+- **GitHub Actions:** ما زالت التشغيلات على المستودع الخاص (آخرها [50761148544](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50761148544) لـ `e6eb552`) تفشل قبل إسناد عامل (`runner_id: 0`, `runner_name: ""`, `steps: 0` خلال 6 ثوانٍ)؛ ونقاط `billing/actions` و`check-runs` تُعيد HTTP 403 لتوكن التكامل، لذا يحتاج فحص إعدادات/فوترة Actions من حساب المالك مباشرة في GitHub.
+
 ## D-017 — تسليم التطوير إلى AGY
 [تعليمات الاستلام والتنفيذ](docs/AGY_HANDOFF_AR.md). مرجع D-016 السابق هو `0d37c8c3ec2c186737e0d8d23aa635c6386877a1`. ابدأ من أحدث HEAD للفرع codex/foundation-01. هذا تحديث وثائقي فقط. لم يؤكد AGY الاستلام ولم تبدأ LI-02 ضمن هذا التحديث. لا تغيير في نتائج D-016 أو صلاحيات التشغيل.
 

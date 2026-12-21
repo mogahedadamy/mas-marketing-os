@@ -25,6 +25,7 @@
 | [docs/FOUNDATION_RUNBOOK.md](docs/FOUNDATION_RUNBOOK.md) | تشغيل التطبيق التجريبي وقواعد الاستضافة والتحقق |
 | [docs/AI_ORCHESTRATION.md](docs/AI_ORCHESTRATION.md) | محرك الوكالة، مهارات AI، إعداد التجربة وحدودها |
 | [docs/AGENCY_CONTEXT.md](docs/AGENCY_CONTEXT.md) | المقاصد وذاكرة العلامة وإعداد المزوّد والميزانية |
+| [docs/LI02_PUBLISHING.md](docs/LI02_PUBLISHING.md) | محرك النشر والجدولة ومفتاح الإيقاف والصلاحيات والتحليلات (LI-02) |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | سجل التسليم وآلية استئناف العمل |
 
 ## المبدأ الأساسي

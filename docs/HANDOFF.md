@@ -2,6 +2,16 @@
 
 يسجل CTO وكل مدير مخرجاته بعد انتهاء دورة أو توقف. يضاف آخر تسليم أعلى السجل. يجب أن يبقى PROJECT_STATE.md متوافقًا معه.
 
+## 2026-12-21 — LI-02 وإغلاق فجوة MySQL 8.4 — AGY (D-017)
+- المرجع المستلم: `69262f4d5198efff70eb539960437b585ee578cc` على `codex/foundation-01`. [دليل LI-02](LI02_PUBLISHING.md).
+- الرفع الفوري على `codex/foundation-01`: `a9abeb8` (مفتاح الإيقاف العام، مصفوفة صلاحيات LinkedIn، سجل التدقيق الخالي من الأسرار)، `6a729c1` (ترحيل `000008`، إصدارات المسودات، ربط الموافقة بالنسخة والوجهة والموعد، الجدولة ومنع التكرار و`idempotency_key`، سياسة المواعيد الفائتة، محول LinkedIn الرسمي `/rest/posts` وتصنيف `401/403/429/5xx/timeout/3xx` وحراسة `claim_token`، أساس التحليلات، واختبار تزامن النشر MySQL)، `e6eb552` (الواجهة المتجاوبة RTL و`li02_ui_smoke.py`).
+- نتائج التحقق:
+  - MySQL 8.4.13 (Docker `mas_foundation_test` / `mas_ci` على loopback، `SELECT VERSION()` = `8.4.13`): **130 passed (1336 assertions)، 0 failed، 0 skipped** — اجتاز اختبارا تزامن AI واختبار تزامن النشر بنجاح.
+  - SQLite in-memory: **127 passed (1283 assertions)، 3 skipped** (اختبارات MySQL الثلاثة فقط).
+  - `composer validate --strict`، `php -l` (156 ملفًا)، `npm run typecheck`، `npm run build`، وChromium (`smoke.py`, `ai_ui_smoke.py`, `li02_ui_smoke.py`) على `1440/390/320px`: نجحت جميعًا دون أخطاء أو خروج أفقي.
+  - GitHub Actions: التشغيل [50761148544](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50761148544) انتهى بـ `runner_id: 0`, `steps: 0` (6 ثوانٍ)، و`billing/actions` يعيد 403 لتوكن التكامل؛ يلزم تحقق المالك من إعدادات/رصيد Actions في GitHub.
+- القيود والخطوة التالية: لم يُفعّل أي مفتاح أو حساب حقيقي أو نشر خارجي أو دمج إلى `main`. الخطوة التالية: التحقق من عائق GitHub Actions من حساب المالك، ثم اعتماد المالك للانتقال إلى **DEP-01** (اختبار استضافة فعلية ونسخ احتياطي واستعادة) أو **LI-01/LI-02 Live Pilot** بعد إذن حي مستقل.
+
 ## D-017 — تسليم التطوير إلى AGY
 [تعليمات الاستلام والتنفيذ](AGY_HANDOFF_AR.md). مرجع D-016 السابق هو `0d37c8c3ec2c186737e0d8d23aa635c6386877a1`. ابدأ من أحدث HEAD للفرع codex/foundation-01. هذا تحديث وثائقي فقط. لم يؤكد AGY الاستلام ولم تبدأ LI-02 ضمن هذا التحديث. لا تغيير في نتائج D-016 أو صلاحيات التشغيل.
 
