@@ -56,6 +56,21 @@ with sync_playwright() as p:
     expect(page.get_by_text("هذه حالة مساحة عملك المحلية فقط:", exact=False)).to_be_visible()
     expect(page.get_by_role("article", name="مسودة منشور تجريبي")).to_have_count(0)
 
+    def send_local(text, result):
+        page.locator("#message").fill(text)
+        page.get_by_role("button", name="إرسال الرسالة").click()
+        expect(page.locator(".agency-message .message-copy").last).to_contain_text(result)
+
+    send_local("تذكر أن جمهوري أصحاب المتاجر", "حفظت الملاحظة")
+    page.reload(wait_until="networkidle")
+    page.locator(".thread-note summary").click()
+    expect(page.locator(".thread-note")).to_contain_text("جمهوري أصحاب المتاجر")
+    send_local("عايز حملة لزيادة المبيعات", "أصحاب المتاجر")
+    send_local("خلّيها للمطورين", "تطوير البرمجيات")
+    send_local("امسح الذاكرة", "مسحت ملاحظة")
+    expect(page.locator(".thread-note")).not_to_contain_text("جمهوري أصحاب المتاجر")
+    expect(page.locator(".owner-message").filter(has_text="جمهوري أصحاب المتاجر")).to_have_count(0)
+
     # Personal settings are persisted by real Laravel routes in Mock mode.
     page.get_by_role("button", name="إعدادات الوكالة").click()
     dialog = page.get_by_role("dialog", name="إعدادات الوكالة")
