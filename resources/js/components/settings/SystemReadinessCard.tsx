@@ -25,8 +25,24 @@ export function SystemReadinessCard({ readiness }: { readiness?: SystemReadiness
                     </li>
                 ))}
             </ul>
+            {readiness.pilot_checklist && readiness.pilot_checklist.length > 0 && (
+                <>
+                    <strong className="settings-description" style={{ display: 'block', marginBottom: 6 }}>قائمة التشغيل الحي (Live Pilot):</strong>
+                    <ul className="readiness-checks">
+                        {readiness.pilot_checklist.map((item) => (
+                            <li key={item.key}>
+                                <div className="multi-brand-row">
+                                    <span>{item.label}</span>
+                                    <small>{item.detail}</small>
+                                </div>
+                                <span className={`state-pill ${item.ready ? 'success' : 'warning'}`}>{item.ready ? 'جاهز' : 'معلّق'}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
             <p className="settings-description">
-                للتحقق والنسخ الاحتياطي من الخادم: <bdi><code>php artisan mas:doctor</code></bdi> · <bdi><code>php artisan mas:backup</code></bdi>
+                أوامر الخادم: <bdi><code>php artisan mas:doctor</code></bdi> · <bdi><code>php artisan mas:pilot-check</code></bdi> · <bdi><code>php artisan mas:backup</code></bdi>
             </p>
         </section>
     );

@@ -22,6 +22,11 @@ export default function Dashboard({
     flash,
     linkedin,
     brand = emptyBrand,
+    brands = [],
+    platforms = [],
+    platformAccounts = [],
+    departments = [],
+    communityItems = [],
     providerSettings = emptyProvider,
     safety = defaultSafetyStatus,
     publications = [],
@@ -42,7 +47,7 @@ export default function Dashboard({
     return (
         <div className="app-shell" dir="rtl">
             <Head title="مدير الوكالة" />
-            <Sidebar conversations={conversations} activeId={activeConversation?.id} user={auth?.user ?? null} open={sidebarOpen} onClose={() => setSidebarOpen(false)} onOpeningChange={setOpeningConversation} />
+            <Sidebar conversations={conversations} brands={brands} activeId={activeConversation?.id} user={auth?.user ?? null} open={sidebarOpen} onClose={() => setSidebarOpen(false)} onOpeningChange={setOpeningConversation} />
             <div className="workspace">
                 <header className="topbar">
                     <div className="topbar-title">
@@ -69,13 +74,27 @@ export default function Dashboard({
                             publications={publications}
                             analytics={analytics}
                             auditLogs={auditLogs}
+                            departments={departments}
+                            communityItems={communityItems}
                             safety={safety}
                             canExternalPublish={canExternalPublish}
                         />
                     </div>
                 )}
             </div>
-            {settingsOpen && <SettingsDialog linkedin={linkedin} brand={brand} provider={providerSettings} safety={safety} readiness={systemReadiness} onClose={() => setSettingsOpen(false)} />}
+            {settingsOpen && (
+                <SettingsDialog
+                    linkedin={linkedin}
+                    brand={brand}
+                    brands={brands}
+                    platforms={platforms}
+                    platformAccounts={platformAccounts}
+                    provider={providerSettings}
+                    safety={safety}
+                    readiness={systemReadiness}
+                    onClose={() => setSettingsOpen(false)}
+                />
+            )}
         </div>
     );
 }

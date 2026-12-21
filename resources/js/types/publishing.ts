@@ -114,6 +114,7 @@ export interface SystemReadinessReport {
     pending_schedules: number;
     kill_switch_paused: boolean;
     checks: SystemReadinessCheck[];
+    pilot_checklist?: import('./expansion').PilotChecklistItem[];
 }
 
 export const defaultSafetyStatus: SafetyStatus = {
