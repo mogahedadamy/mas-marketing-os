@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AgencyWorkbenchController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandMemoryController;
 use App\Http\Controllers\ProviderSettingsController;
@@ -54,4 +55,14 @@ Route::middleware('auth')->group(function (): void {
         ->whereNumber('publication')->name('publications.cancel');
     Route::post('/publications/{publication}/analytics/sync', [PublicationController::class, 'syncAnalytics'])
         ->whereNumber('publication')->name('publications.analytics.sync');
+    Route::post('/drafts/{draft}/creative-brief', [AgencyWorkbenchController::class, 'generateCreativeBrief'])
+        ->whereNumber('draft')->name('drafts.creative-brief');
+    Route::post('/community/items', [AgencyWorkbenchController::class, 'storeCommunityItem'])
+        ->name('community.store');
+    Route::post('/community/items/{item}/approve', [AgencyWorkbenchController::class, 'approveCommunityReply'])
+        ->whereNumber('item')->name('community.approve');
+    Route::post('/community/items/{item}/copy', [AgencyWorkbenchController::class, 'copyCommunityReply'])
+        ->whereNumber('item')->name('community.copy');
+    Route::post('/community/items/{item}/dismiss', [AgencyWorkbenchController::class, 'dismissCommunityItem'])
+        ->whereNumber('item')->name('community.dismiss');
 });
