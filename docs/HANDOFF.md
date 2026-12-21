@@ -2,6 +2,12 @@
 
 يسجل CTO وكل مدير مخرجاته بعد انتهاء دورة أو توقف. يضاف آخر تسليم أعلى السجل. يجب أن يبقى PROJECT_STATE.md متوافقًا معه.
 
+## 2026-12-21 — إعداد بيئة التطوير (`.agents/environment.json`)
+- الفرع: `chore/env-setup` (متفرع من `codex/foundation-01`، مع PR موجّه إليها).
+- المضاف: `.agents/environment.json` بأمر `install` متكرر وغير تفاعلي لتجهيز بيئة التطوير فقط (ليس إعداد إنتاج ولا يغيّر سلوك التطبيق أو lockfiles أو الأسرار): PHP 8.4.23 CLI (static، فقط إن لم تتوفر 8.4+)، `composer install --no-interaction --prefer-dist --no-progress`، `npm ci --no-audit --no-fund`، `npm run build`، إنشاء `.env` محلي بـ SQLite إن غاب (مع `MAS_AI_DRIVER=mock` وLinkedIn معطّل)، `key:generate` عند الحاجة، و`php artisan migrate --force` عند استخدام SQLite.
+- الأدلة: `composer validate --strict` و`npm run typecheck` و`npm run build` و`php -l` (126 ملفًا) نجحت؛ `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test`: **111 passed (1117 assertions), 2 skipped**؛ MySQL 8.4.13 عبر Docker: نجح 38 اختبارًا دون فشل قبل انتهاء المهلة (~10 دقائق) ولم تكتمل كامل الحزمة أو `MySqlConcurrentAiTest`؛ نُفذ أمر `install` مرتين متتاليتين بنجاح.
+- القيود والمخاطر: static PHP تفتقد `intl`؛ هذا الإعداد للتطوير فقط. اختبار MySQL الكامل على Runner أو بيئة سريعة يظل خطوة لازمة قبل أي اعتماد إنتاجي.
+
 ## 2026-12-21 — D-016، الحوار وتجهيز LI-01
 [دليل التشغيل والخصوصية](DIALOGUE_LINKEDIN.md). رفع فوري لفرع codex/foundation-01. واجهة الحوار b3a12715، محرك الحوار 2d521c41، هوية LinkedIn وإعداداتها 4ded1e5c، تصحيح رسائل الربط 59e2f963. موافقة لكل رسالة وسياق محدود، هوية فقط دون نشر. لا اتصال حي أو تكلفة أو نشر أو دمج.
 نجح 111 اختبارًا على SQLite مع 1117 تحققًا، وتأجل اختبارا MySQL. نجح فحص 126 ملف PHP وTypeScript وبناء Vite وتجربتا Chromium المعزولة وMock مع عامل فعلي. فشل [CI #13](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50749837666) بلا خطوات وrunner_id=0. السبب غير مثبت. استأنف بفحص MySQL 8.4 على عامل متاح، ثم تحقق من المزوّد وتطبيق LinkedIn بعد إذن حي منفصل. لا تدل الاختبارات التجريبية على قبول صلاحيات فعلية أو جودة النموذج.

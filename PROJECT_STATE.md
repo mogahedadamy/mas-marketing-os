@@ -1,5 +1,14 @@
 # الحالة الحالية — MAS Marketing OS
 
+## 2026-12-21 — إعداد بيئة التطوير السحابية (`.agents/environment.json`)
+أُضيف `.agents/environment.json` على فرع `chore/env-setup` (للتطوير والبيئات السحابية فقط، ليس إعداد إنتاج): يتحقق من توفر PHP 8.4+ ويثبّت static PHP 8.4.23 CLI في `~/.local/php84/bin` على `x86_64` عند غياب 8.4، ثم ينفذ `composer install` و`npm ci` و`npm run build`، وينشئ `.env` محليًا بـ SQLite (إن لم يكن موجودًا) مع `MAS_AI_DRIVER=mock` وتعطيل LinkedIn دون أسرار، ويولّد `APP_KEY` ويشغّل `migrate --force` لـ SQLite.
+التحقق:
+- `composer validate --strict`، `npm run typecheck`، `npm run build`، `php -l` (126 ملفًا): نجحت.
+- SQLite in-memory: **111 passed / 1117 assertions، 2 skipped** (`MySqlConcurrentAiTest`).
+- MySQL 8.4.13 عبر Docker: بدأ الخادم (`SELECT VERSION()` = `8.4.13`) ونجح **38 اختبارًا دون إخفاقات** قبل انتهاء المهلة الزمنية (~10 دقائق، بسبب إعادة الهجرات لكل اختبار)، ثم حُذفت الحاوية؛ لم يكتمل كامل الحزمة ولا `MySqlConcurrentAiTest`.
+- تكرار أمر `install` من `.agents/environment.json` مرتين متتاليتين: نجح (exit 0 في المرتين).
+- تنبيه: نسخة static PHP لا تتضمن امتداد `intl`؛ الإنتاج ما زال يتطلب PHP 8.4 فعليًا وMySQL 8.4 مُثبت الاختبار.
+
 ## 2026-12-21 — D-016، الحوار وتجهيز LI-01
 [دليل التشغيل والخصوصية](docs/DIALOGUE_LINKEDIN.md). رفع فوري لفرع codex/foundation-01. واجهة الحوار b3a12715، محرك الحوار 2d521c41، هوية LinkedIn وإعداداتها 4ded1e5c، تصحيح رسائل الربط 59e2f963. موافقة لكل رسالة وسياق محدود، هوية فقط دون نشر. لا اتصال حي أو تكلفة أو نشر أو دمج.
 نجح 111 اختبارًا على SQLite مع 1117 تحققًا، وتأجل اختبارا MySQL. نجح فحص 126 ملف PHP وTypeScript وبناء Vite وتجربتا Chromium المعزولة وMock مع عامل فعلي. فشل [CI #13](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50749837666) بلا خطوات وrunner_id=0. السبب غير مثبت. استأنف بفحص MySQL 8.4 على عامل متاح، ثم تحقق من المزوّد وتطبيق LinkedIn بعد إذن حي منفصل. لا تدل الاختبارات التجريبية على قبول صلاحيات فعلية أو جودة النموذج.
