@@ -2,6 +2,11 @@
 
 يسجل CTO وكل مدير مخرجاته بعد انتهاء دورة أو توقف. يضاف آخر تسليم أعلى السجل. يجب أن يبقى PROJECT_STATE.md متوافقًا معه.
 
+## 2026-12-21 — استكمال MVP-04 وأدوات QA-01 وتوسّع EXP-01 — AGY (D-021)
+- [دليل EXP-01 والأقسام السبعة](EXP01_AGENCY_AND_PLATFORMS.md). الرفع الفوري على `codex/foundation-01`: `6a1986c` (`DepartmentCatalog`, `CreativeBriefService`, `CommunityTriageService`, ترحيل `000010`)، `bc27f5c` (`BrandCatalog`, `PlatformRegistry` بـ 4 منصات رسمية، `PlatformAccountService`, `mas:pilot-check`, ترحيل `000011`, تحديث `WorkspaceBackup`)، `4d00df1` (واجهات `AgencyWorkbenchPanel`, `MultiBrandSection`, `PlatformsCatalogSection`, تحديث `DraftCard`, `DraftEditorForm`, `Sidebar`, `SystemReadinessCard`).
+- التحقق: `php -l` (**187 ملفًا**)، SQLite **146 passed / 1446 assertions / 3 MySQL skipped**، MySQL **8.4.13** (**19 passed / 216 assertions** شاملة التزامن)، `typecheck`/`build`، وChromium الثلاثة على `1440/390/320px`.
+- التحديث على السيرفر الحي: `sudo bash /opt/mas-marketing-os/deploy/update-vps.sh` ثم `docker compose -f /opt/mas-marketing-os/deploy/compose.prod.yaml exec app php artisan mas:pilot-check`.
+
 ## 2026-12-21 — تعدد مزوّدي AI واكتشاف النماذج التلقائي وإعادة تصميم الواجهة — AGY (D-020)
 - الرفع الفوري على `codex/foundation-01`: `4ddb2f8` (`ProviderCatalog`, `ProviderModelDiscovery`, `SingleStepProviderFactory`, ترحيل `000009`, `POST /settings/provider/models`, `MultiProviderDiscoveryTest`)، ثم `09ac1de` (إعادة تصميم RTL كاملة مع `@fontsource/ibm-plex-sans-arabic` مدمج محليًا، `ModelPicker.tsx`, تحديث `ProviderSettings.tsx` و7 ملفات CSS).
 - التحقق: `php -l` (**164 ملف PHP**)، PHPUnit SQLite (**140 passed / 1362 assertions / 3 MySQL skipped / 0 failed**)، `npm run typecheck`، `npm run build`، واختبارات Chromium الثلاثة (`ai_ui_smoke.py`, `smoke.py` بصفر طلبات خارجية، `li02_ui_smoke.py`) على `1440/390/320px` دون أخطاء أو خروج أفقي.
