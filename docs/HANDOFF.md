@@ -2,6 +2,12 @@
 
 يسجل CTO وكل مدير مخرجاته بعد انتهاء دورة أو توقف. يضاف آخر تسليم أعلى السجل. يجب أن يبقى PROJECT_STATE.md متوافقًا معه.
 
+## 2026-12-21 — DEP-01 وأول نسخة قابلة للتشغيل — AGY (D-018)
+- المرجع السابق: `fc846725adf22e4a269c2968180e693233f491c6` على `codex/foundation-01`. [دليل DEP-01](DEP01_DEPLOYMENT.md).
+- الرفع الفوري على `codex/foundation-01`: `2233a46` (`SystemReadiness`, `WorkspaceBackup`, `mas:doctor`, `mas:backup`, `mas:restore`, `/health`, `/system/readiness`, `deploy/*`), `15b3a4f` (`CalendarPanel`, `SystemReadinessCard`, تحديث `li02_ui_smoke.py`).
+- الأدلة: SQLite **131 passed (1324 assertions)**؛ MySQL 8.4.13 (`OperationsAndBackupTest` + `MySqlConcurrent*` = **7 passed / 94 assertions** فوق إثبات الحزمة الكاملة السابقة 130/1336)؛ `php -l` (163 ملفًا)؛ `npm run typecheck`/`build`؛ Chromium (`smoke.py`, `ai_ui_smoke.py`, `li02_ui_smoke.py` على `1440/390/320px`)؛ `compose.prod.yaml config -q` و`build-shared-bundle.sh` نجحا. `Dockerfile.prod` تعثر في بيئة الصندوق فقط عند تحميل Composer بسبب شهادة الوكيل المحلي.
+- الخطوة التالية: اختبار التشغيل على خادم المالك (VPS أو استضافة مشتركة متوافقة) أو الانتقال إلى **QA-01 / التجربة الحية المقيدة** لمزود AI وLinkedIn عند منح إذن حي مستقل، أو دمج `codex/foundation-01` إلى `main` عند اعتماد المالك.
+
 ## 2026-12-21 — LI-02 وإغلاق فجوة MySQL 8.4 — AGY (D-017)
 - المرجع المستلم: `69262f4d5198efff70eb539960437b585ee578cc` على `codex/foundation-01`. [دليل LI-02](LI02_PUBLISHING.md).
 - الرفع الفوري على `codex/foundation-01`: `a9abeb8` (مفتاح الإيقاف العام، مصفوفة صلاحيات LinkedIn، سجل التدقيق الخالي من الأسرار)، `6a729c1` (ترحيل `000008`، إصدارات المسودات، ربط الموافقة بالنسخة والوجهة والموعد، الجدولة ومنع التكرار و`idempotency_key`، سياسة المواعيد الفائتة، محول LinkedIn الرسمي `/rest/posts` وتصنيف `401/403/429/5xx/timeout/3xx` وحراسة `claim_token`، أساس التحليلات، واختبار تزامن النشر MySQL)، `e6eb552` (الواجهة المتجاوبة RTL و`li02_ui_smoke.py`).

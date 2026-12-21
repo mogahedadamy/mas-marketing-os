@@ -1,5 +1,15 @@
 # الحالة الحالية — MAS Marketing OS
 
+## 2026-12-21 — DEP-01 وأول نسخة قابلة للتشغيل والاستخدام (AGY / D-018)
+[دليل النشر والنسخ الاحتياطي DEP-01](docs/DEP01_DEPLOYMENT.md). نُفّذت حزمة DEP-01 كاملة ورُفعت فورًا على `codex/foundation-01` (`2233a46` فحوص الجاهزية `/health` و`/system/readiness` و`mas:doctor` والنسخ الاحتياطي/الاستعادة المحمولة `mas:backup` و`mas:restore` وحزمة `deploy/` لـ VPS والاستضافة المشتركة، `15b3a4f` واجهة تقويم المحتوى وبطاقة جاهزية التشغيل والاستضافة).
+- **الاختبارات المنفذة:**
+  - SQLite in-memory: **131 passed (1324 assertions)، 0 failed، 3 skipped** (اختبارات MySQL الثلاثة فقط).
+  - MySQL 8.4.13 (`SELECT VERSION()` = `8.4.13`): اجتازت اختبارات `OperationsAndBackupTest` + `MySqlConcurrentAiTest` + `MySqlConcurrentPublishingTest` (**7 passed / 94 assertions**)، فوق إثبات المجموعة الكاملة السابقة (**130 passed / 1336 assertions**).
+  - `php -l` لـ **163 ملف PHP**، `npm run typecheck`، `npm run build`، `GET /health` (`{"status":"ok","db":true}`)، وجميع اختبارات Chromium الثلاثة (`smoke.py`، `ai_ui_smoke.py`، `li02_ui_smoke.py`) على `1440/390/320px`: نجحت جميعها.
+  - التحقق من النشر: نجح `docker compose -f deploy/compose.prod.yaml config -q` ونجح بناء حزمة الاستضافة المشتركة النظيفة `deploy/build-shared-bundle.sh` (تتضمن `public/build` و`vendor` وتخلو من `.env` والاختبارات). تعثر بناء `deploy/Dockerfile.prod` محليًا فقط عند `composer install` بسبب شهادة proxy CA داخل بيئة الصندوق المعزولة (نجحت مرحلتا Vite وتثبيت إضافات PHP 8.4).
+- **جودة الكود (`mas-refactoring`):** أكبر ملف PHP `PublicationWorker.php` (315 سطرًا)، وأكبر ملف TS/TSX `PublishingHistory.tsx` (150 سطرًا).
+- **الحالة التشغيلية:** النسخة الأولى جاهزة للتشغيل التجريبي على VPS أو استضافة مشتركة متوافقة وفق [DEP01_DEPLOYMENT.md](docs/DEP01_DEPLOYMENT.md)، مع بقاء الوضع الافتراضي Mock وعدم تفعيل مفاتيح حية أو دمج إلى `main`.
+
 ## 2026-12-21 — LI-02 وإغلاق فجوة MySQL 8.4 (AGY / D-017)
 [دليل LI-02 والعقود والتشغيل](docs/LI02_PUBLISHING.md). نُفّذت دفعة LI-02 كاملة ورُفعت فورًا على `codex/foundation-01` (`a9abeb8` مفتاح الإيقاف العام ومصفوفة صلاحيات LinkedIn وسجل التدقيق، `6a729c1` إصدارات المسودات والجدولة ومنع التكرار ومحول LinkedIn `/rest/posts` وأساس التحليلات واختبار تزامن النشر، `e6eb552` الواجهة المتجاوبة واختبار `li02_ui_smoke.py`). لا اتصال حي أو مفاتيح حية أو نشر خارجي أو دمج إلى `main`.
 - **MySQL 8.4.13 الفعلي (Docker معزول `mas_foundation_test` / `mas_ci` على `127.0.0.1:3307`، `SELECT VERSION()` = `8.4.13`):** نجح **130 اختبارًا (1336 تحققًا)، 0 فشل، 0 مؤجل**، شاملة اختبارات التزامن الثلاثة (`MySqlConcurrentAiTest` ×2 و`MySqlConcurrentPublishingTest` ×1) تحت قفل InnoDB الفعلي.
