@@ -1,11 +1,30 @@
 # DEP-01 — دليل التشغيل والنشر والنسخ الاحتياطي (النسخة الأولى القابلة للاستخدام)
 
-تاريخ التوثيق: `2026-12-21` · الفرع: `codex/foundation-01` · النطاق: منصة شخصية لمالك بشري واحد (D-014).
+تاريخ التوثيق: `2026-12-21` · الفرع: `main` / `codex/foundation-01` · النطاق: منصة شخصية لمالك بشري واحد (D-014).
 الوضع الافتراضي آمن دائمًا (`MAS_AI_DRIVER=mock`, `MAS_LINKEDIN_ENABLED=false`, `MAS_LINKEDIN_PUBLISH_ENABLED=false`, `MAS_LINKEDIN_ANALYTICS_ENABLED=false`). أي تفعيل حي لـ AI أو LinkedIn يبقى قرارًا مستقلاً للمالك عبر متغيرات البيئة وإعدادات الوكالة.
 
 ---
 
-## 1. مسار النشر الأول: VPS عبر Docker Compose (الموصى به)
+## 0. التثبيت الفوري بأمر واحد على VPS (Ubuntu / Debian)
+
+لأن المستودع خاص (`private`)، شغّل هذا الأمر الواحد على خادمك (سيطلب اسم المستخدم ورمز GitHub PAT أو يستخدم مفتاح SSH لديك، ثم يثبّت Docker وMySQL 8.4 وNginx وPHP 8.4-FPM والعامل والمجدول ويولّد كلمات مرور عشوائية ومفتاح `APP_KEY` وينشئ حسابك الوحيد ويفحص `/health`):
+
+- **مع دومين وشهادة HTTPS تلقائية عبر Caddy (الموصى به للإنتاج):**
+  ```bash
+  git clone https://github.com/mogahedadamy/mas-marketing-os.git /opt/mas-marketing-os && sudo bash /opt/mas-marketing-os/deploy/install-vps.sh --domain=agency.yourdomain.com
+  ```
+- **لتجربة سريعة مباشرة عبر عنوان IP الخادم (HTTP على المنفذ 8080 قبل ربط دومين):**
+  ```bash
+  git clone https://github.com/mogahedadamy/mas-marketing-os.git /opt/mas-marketing-os && sudo bash /opt/mas-marketing-os/deploy/install-vps.sh --public-http
+  ```
+- **التحديث الآمن لاحقًا بأمر واحد (نسخة احتياطية تلقائية ← جلب ← إعادة بناء ← ترحيلات ← فحص صحة):**
+  ```bash
+  sudo bash /opt/mas-marketing-os/deploy/update-vps.sh
+  ```
+
+---
+
+## 1. مسار النشر الأول: VPS عبر Docker Compose (يدويًا)
 
 يوفر [deploy/compose.prod.yaml](../deploy/compose.prod.yaml) و[deploy/Dockerfile.prod](../deploy/Dockerfile.prod) و[deploy/nginx.conf](../deploy/nginx.conf) بيئة إنتاجية متكاملة (Nginx + PHP 8.4-FPM + Worker + Scheduler + MySQL 8.4) مع فصل المهام الخلفية وتعطيل تسجيل query string لمسار `/linkedin/callback`.
 

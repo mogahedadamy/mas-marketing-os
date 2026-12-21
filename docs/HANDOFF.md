@@ -2,6 +2,11 @@
 
 يسجل CTO وكل مدير مخرجاته بعد انتهاء دورة أو توقف. يضاف آخر تسليم أعلى السجل. يجب أن يبقى PROJECT_STATE.md متوافقًا معه.
 
+## 2026-12-21 — QA-01 والتثبيت بأمر واحد والدمج إلى `main` — AGY (D-019)
+- أُضيف `deploy/install-vps.sh` و`deploy/update-vps.sh` ومرحلة `web` في `deploy/Dockerfile.prod` مع `MAS_HTTP_BIND` في `deploy/compose.prod.yaml`.
+- التحقق: `bash -n`، `compose.prod.yaml config -q`، بناء حاوية `web` + `nginx -t` + تحقق `manifest.json`، `composer validate --strict`، `npm run typecheck`/`build`، `php -l` (163 ملفًا)، SQLite **131 passed (1324 assertions)**، مع إثباتات MySQL 8.4.13 وChromium السابقة.
+- تم دمج `codex/foundation-01` في `main` بموافقة المالك (D-019) دون `force-push`. راجع [دليل DEP-01](DEP01_DEPLOYMENT.md) لأمر التثبيت الفوري الواحد.
+
 ## 2026-12-21 — DEP-01 وأول نسخة قابلة للتشغيل — AGY (D-018)
 - المرجع السابق: `fc846725adf22e4a269c2968180e693233f491c6` على `codex/foundation-01`. [دليل DEP-01](DEP01_DEPLOYMENT.md).
 - الرفع الفوري على `codex/foundation-01`: `2233a46` (`SystemReadiness`, `WorkspaceBackup`, `mas:doctor`, `mas:backup`, `mas:restore`, `/health`, `/system/readiness`, `deploy/*`), `15b3a4f` (`CalendarPanel`, `SystemReadinessCard`, تحديث `li02_ui_smoke.py`).

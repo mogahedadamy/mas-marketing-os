@@ -1,9 +1,10 @@
 # Production-oriented Docker Compose stack for VPS (place behind Caddy/Nginx TLS reverse proxy).
-# Prepare a local .env with APP_ENV=production, APP_DEBUG=false, APP_KEY, DB_PASSWORD, MYSQL_ROOT_PASSWORD.
+# Managed automatically by deploy/install-vps.sh and deploy/update-vps.sh.
 x-app-common: &app-common
   build:
     context: ..
     dockerfile: deploy/Dockerfile.prod
+    target: app
   env_file:
     - ../.env
   environment:
@@ -19,21 +20,18 @@ x-app-common: &app-common
 
 services:
   web:
-    image: nginx:1.27-alpine
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.prod
+      target: web
     ports:
-      - "127.0.0.1:8080:8080"
-    volumes:
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - mas_public:/app/public:ro
+      - "${MAS_HTTP_BIND:-127.0.0.1:8080}:8080"
     depends_on:
       - app
     restart: unless-stopped
 
   app:
     <<: *app-common
-    volumes:
-      - mas_storage:/app/storage/app
-      - mas_public:/app/public
 
   worker:
     <<: *app-common
@@ -62,4 +60,3 @@ services:
 volumes:
   mas_mysql:
   mas_storage:
-  mas_public:

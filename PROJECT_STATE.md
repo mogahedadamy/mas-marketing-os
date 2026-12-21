@@ -1,5 +1,10 @@
 # الحالة الحالية — MAS Marketing OS
 
+## 2026-12-21 — QA-01 والتثبيت بأمر واحد والدمج إلى `main` (AGY / D-019)
+بموافقة المالك (D-019)، أُضيف مثبّت الخادم بأمر واحد [deploy/install-vps.sh](deploy/install-vps.sh) وسكربت التحديث الآمن بالنسخ الاحتياطي التلقائي [deploy/update-vps.sh](deploy/update-vps.sh)، وطُوّر [deploy/Dockerfile.prod](deploy/Dockerfile.prod) ليشمل مرحلة `web` (Nginx 1.27 + أصول Vite متزامنة مع كل إصدار).
+- **نتائج QA-01 النهائية:** `bash -n` لسكربتات النشر، `docker compose -f deploy/compose.prod.yaml config -q`، بناء حاوية `web` واجتياز `nginx -t` ووجود `/app/public/build/manifest.json`، `composer validate --strict`، `npm run typecheck`، `npm run build`، `php -l` (163 ملفًا)، SQLite **131 passed (1324 assertions)**، MySQL 8.4.13 (**130 passed / 1336 assertions** + **7 passed / 94 assertions** لـ `OperationsAndBackupTest` والتزامن)، وجميع اختبارات Chromium الثلاثة (`1440/390/320px`).
+- **الدمج:** دُمج `codex/foundation-01` إلى `main` دون `force-push` لتصبح `main` جاهزة للتثبيت الفوري بأمر واحد وفق [docs/DEP01_DEPLOYMENT.md](docs/DEP01_DEPLOYMENT.md). الوضع الافتراضي يبقى آمنًا (`Mock`، `LinkedIn` معطّل).
+
 ## 2026-12-21 — DEP-01 وأول نسخة قابلة للتشغيل والاستخدام (AGY / D-018)
 [دليل النشر والنسخ الاحتياطي DEP-01](docs/DEP01_DEPLOYMENT.md). نُفّذت حزمة DEP-01 كاملة ورُفعت فورًا على `codex/foundation-01` (`2233a46` فحوص الجاهزية `/health` و`/system/readiness` و`mas:doctor` والنسخ الاحتياطي/الاستعادة المحمولة `mas:backup` و`mas:restore` وحزمة `deploy/` لـ VPS والاستضافة المشتركة، `15b3a4f` واجهة تقويم المحتوى وبطاقة جاهزية التشغيل والاستضافة).
 - **الاختبارات المنفذة:**
