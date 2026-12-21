@@ -27,7 +27,7 @@
 | Upgrade migration | نجح على نسخة D-012: تطابقت جميع القيم القديمة لسبعة جداول (1 owner/1 conversation/4 messages/2 runs/6 tasks/1 draft/1 publication)، canonical owner=1؛ القديم لا يكتسب تصريح تسعير AI جديد؛ لا سجل حجز. اختبار ترقية >1 owner يرفض دون حذف |
 | Composer audit --locked وnpm audit --omit=dev | فحص التبعيات المقفلة قبل الدفعة: 0 advisories/ثغرات معروفة أبلغت عنها الأدوات؛ لم تتغير lockfiles؛ ليست ضمانًا أمنيًا |
 | MySQL الفعلي | لم يُنفذ الاختبار؛ السابقة Oracle MySQL 8.4.13 initialize نجحت لكن منع AF_UNIX مع EPERM. أُعد اختبار عاملين لنفس المرحلة واختبار مهمتين لآخر حصة. SQLite لا يثبت InnoDB |
-| GitHub Actions | آخر دليل سابق CI [#3](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50646073295) runner_id=0، بلا steps، سجل 404، السبب الجذري غير مثبت. يلزم رصد CI الجديد على commit الدفعة |
+| GitHub Actions | آخر دليل سابق CI [#3](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50646073295) runner_id=0، بلا steps، سجل 404، السبب الجذري غير مثبت. CI [#4](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50730745789) لـ commit `f053f184` فشل قبل بدء الاختبارات: verify runner_id=0 وrunner_name فارغ وsteps=[]، 7 ثوانٍ، log 404 BlobNotFound. لا دليل على السبب الجذري أو أي نتيجة MySQL/CI |
 | Docker/shared/VPS وAI حي/LinkedIn | لم تختبر ولم تنشر؛ لا مفاتيح حية أو استدعاء مدفوع أو حساب اجتماعي |
 
 ## الحدود والخطوة التالية

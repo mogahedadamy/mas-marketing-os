@@ -8,7 +8,7 @@
 - الملفات: Modules/Intent, BrandMemory, Providers, Workspace, Orchestration/AI, AI؛ migrations 2026_12_20_000003/000004 و2026_12_21_000001؛ EnsureInstallationOwner، CreateOwner، واجهة settings وIntentPicker. راجع AGENCY_CONTEXT.md وFOUNDATION_RUNBOOK.
 - QA النهائي: PHP 8.4.27 / Composer validate، PHP lint 105، SQLite **94 passed/853 assertions، 2 skipped** خاصان بـ MySQL، npm typecheck/build، Chromium حقيقي Mock مع worker وfixture AI اعتراضية، ترقية قاعدة D-012 دون تغيير أي سجل قديم. منفذو فرق المنصة/الواجهة/الخلفية/المصادقة تقاسموا المسؤوليات؛ أكبر PHP إنتاجي 161 سطرًا وTS/TSX 118. lockfiles لم تتغير؛ audits السابقة دون advisories معلنة.
 - MySQL 8.4 وCI لم يثبتا؛ لا نتيجة تشغيل فعلية لتنافس عاملين أو مهمتين على آخر حصة. استأنف على فرع codex/foundation-01 من HEAD الموثق في GitHub، لا تبدأ من main الوثائقي ولا من SHA متخيل. الخطوة التالية: حل MySQL/runner ثم تكامل LinkedIn الرسمي والجدولة والموافقة والإحصاءات؛ استكمال المحادثة الدلالية والفرق. لا ربط أو إنفاق أو نشر قبل موافقة مستقلة.
-- راجع PROJECT_STATE.md لأحدث نتائج CI. لا دمج أو نشر إنتاجي.
+- الكود المثبت: `f053f1841e226494d6aa8bc9aee443a67e602e7e` (176 ملفًا؛ تطابق كل SHA/mode مع الشجرة المرفوعة). CI [#4](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50730745789) verify فشل خلال 7 ثوانٍ؛ runner_id=0 وrunner_name فارغ وsteps=[]، سجل 404 BlobNotFound. لم تنفذ خطوات الاختبار ولم يثبت سبب عدم إسناد runner. لا دمج أو نشر إنتاجي.
 
 ## 2026-12-20 — D-013 — CTO (بدء دفعة)
 - وافق المالك على توجيه المقصد، ذاكرة العلامة، وإدارة المزود والميزانية. استعيد فرع التطوير من GitHub وتحققت بصمات جميع 139 ملفًا؛ كود التطوير والتوثيق مرجع الحقيقة.
