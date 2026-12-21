@@ -1,33 +1,40 @@
 import { useForm } from '@inertiajs/react';
 import { AlertCircle, ArrowUp, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useRef, type FormEvent, type KeyboardEvent } from 'react';
-import type { AIConfiguration, AIMode } from '../types/agency';
+import type { AIConfiguration, AIMode, RequestIntent } from '../types/agency';
+import { IntentPicker } from './IntentPicker';
 
 interface ChatComposerProps {
     conversationId: number;
     mode: AIMode;
     ai: AIConfiguration;
+    shareBrand: boolean;
+    brandRevision: number;
 }
 
-export function ChatComposer({ conversationId, mode, ai }: ChatComposerProps) {
-    const form = useForm({ content: '' });
+export function ChatComposer({ conversationId, mode, ai, shareBrand, brandRevision }: ChatComposerProps) {
+    const form = useForm({ content: '', intent: 'auto' as RequestIntent });
     const inputRef = useRef<HTMLTextAreaElement>(null);
-    const ready = mode === 'mock' || (mode === 'ai' && ai?.configured && !!ai.provider && !!ai.model);
+    const providerReady = mode === 'mock' || (mode === 'ai' && ai?.configured && !!ai.provider && !!ai.model);
     const isAI = mode === 'ai';
+    const isLocal = !['auto', 'content'].includes(form.data.intent);
+    const canSend = form.data.intent !== 'content' || providerReady;
     const routeErrors = form.errors as Record<string, string | undefined>;
-    const error = form.errors.content ?? (
-        routeErrors.expected_mode || routeErrors.expected_provider || routeErrors.expected_model
+    const error = form.errors.content ?? form.errors.intent ?? (
+        routeErrors.expected_mode || routeErrors.expected_provider || routeErrors.expected_model || routeErrors.expected_settings_version || routeErrors.expected_brand_revision
             ? 'تغيرت إعدادات المعالجة أو تعذّر التحقق منها. حدّث الصفحة وتحقق من وضع التشغيل قبل إعادة الإرسال.'
             : undefined
     );
     const submit = (event?: FormEvent) => {
         event?.preventDefault();
-        if (!ready || form.processing || !form.data.content.trim()) return;
+        if (!canSend || form.processing || !form.data.content.trim()) return;
         form.transform((data) => ({
             ...data,
             expected_mode: mode,
             expected_provider: isAI ? ai.provider : null,
             expected_model: isAI ? ai.model : null,
+            expected_settings_version: isAI ? ai.settings_version ?? null : null,
+            expected_brand_revision: brandRevision,
         }));
         form.post(`/conversations/${conversationId}/messages`, {
             preserveScroll: true,
@@ -43,27 +50,32 @@ export function ChatComposer({ conversationId, mode, ai }: ChatComposerProps) {
 
     return (
         <form className="composer-area" onSubmit={submit}>
-            {!ready && (
+            {!providerReady && !isLocal && (
                 <div className="composer-notice unavailable" role="alert">
                     <AlertCircle size={16} aria-hidden="true" />
-                    <span>تعذّر إرسال الطلب. اطلب من مسؤول النظام إكمال إعداد مزود الذكاء الاصطناعي ثم حاول مجددًا.</span>
+                    <span>{form.data.intent === 'content'
+                        ? 'صناعة المحتوى غير متاحة قبل استكمال إعداد مزود الذكاء الاصطناعي. اختر نوع طلب آخر أو راجع الإعدادات.'
+                        : 'الطلبات المحلية متاحة. إذا احتاج طلبك إلى صناعة محتوى بالذكاء الاصطناعي فسيطلب النظام استكمال إعداد المزود.'}</span>
                 </div>
             )}
-            {isAI && ready && (
+            {isAI && providerReady && !isLocal && (
                 <p className="composer-notice">
                     <ShieldCheck size={15} aria-hidden="true" />
-                    <span>عند الإرسال، ستُرسل رسالتك لمعالجتها عبر <bdi>{ai.provider} / {ai.model}</bdi>. لا تضع فيها كلمات مرور أو مفاتيح API.</span>
+                    <span>إذا صُنّف الطلب كصناعة محتوى، قد تُرسل رسالتك{shareBrand ? ' وذاكرة علامتك التي وافقت على مشاركتها' : ' دون ذاكرة علامتك'} لمعالجتها عبر <bdi>{ai.provider} / {ai.model}</bdi>. لا تضع فيها كلمات مرور أو مفاتيح API.</span>
                 </p>
             )}
             <div className="composer">
                 <label className="sr-only" htmlFor="message">رسالتك إلى مدير الوكالة</label>
                 <textarea id="message" ref={inputRef} dir="auto" rows={2} maxLength={4000}
-                    placeholder="اطلب خطة محتوى، مسودة منشور، أو حملة تسويقية..."
+                    placeholder="اطلب محتوى، خطة، استشارة أو متابعة لحالة العمل..."
                     value={form.data.content} onChange={(event) => form.setData('content', event.target.value)}
                     onKeyDown={handleKeyDown} disabled={form.processing} aria-invalid={!!error} />
                 <div className="composer-tools">
-                    <span className="composer-policy"><ShieldCheck size={15} /> {isAI ? 'ذكاء اصطناعي · موافقة بشرية' : 'محاكاة · موافقة بشرية'}</span>
-                    <button className="button send-button" type="submit" disabled={!ready || form.processing || !form.data.content.trim()} aria-label="إرسال الرسالة">
+                    <div className="composer-options">
+                        <IntentPicker value={form.data.intent} disabled={form.processing} onChange={(intent) => { form.setData('intent', intent); form.clearErrors(); }} />
+                        <span className="composer-policy"><ShieldCheck size={14} aria-hidden="true" /> {isLocal ? 'معالجة محلية' : isAI ? 'المحتوى يحتاج موافقة بشرية' : 'محاكاة · موافقة بشرية'}</span>
+                    </div>
+                    <button className="button send-button" type="submit" disabled={!canSend || form.processing || !form.data.content.trim()} aria-label="إرسال الرسالة">
                         {form.processing ? <LoaderCircle size={22} className="spinner" /> : <ArrowUp size={22} />}
                     </button>
                 </div>

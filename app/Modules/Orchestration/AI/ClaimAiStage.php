@@ -3,7 +3,7 @@
 namespace App\Modules\Orchestration\AI;
 
 use App\Models\PipelineRun;
-use App\Modules\AI\AiConfiguration;
+use App\Modules\Providers\AttemptBudget;
 use App\Modules\AI\AiFailure;
 use App\Modules\AI\AiStage;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +14,7 @@ final class ClaimAiStage
     public function __construct(
         private readonly StageTasks $tasks,
         private readonly StageFailures $failures,
-        private readonly AiConfiguration $configuration,
+        private readonly AttemptBudget $budget,
     ) {}
 
     public function claim(int $runId, AiStage $stage): ?StageClaim
@@ -28,12 +28,10 @@ final class ClaimAiStage
                 if ($this->tasks->next($run) !== $stage) {
                     return null;
                 }
-                if (! $this->configuration->matches($run)) {
-                    throw new AiFailure(AiFailure::CONFIGURATION);
-                }
                 $task = $this->tasks->task($run, $stage);
                 $skill = $this->tasks->skill($task, $stage);
                 $context = $this->tasks->context($run, $stage);
+                $this->budget->reserve($run, $stage);
             } catch (AiFailure $failure) {
                 $this->failures->stop($run, AiFailure::safeMessage($failure));
 

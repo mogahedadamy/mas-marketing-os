@@ -5,8 +5,10 @@ namespace App\Modules\Orchestration;
 use App\Jobs\ProcessPipeline;
 use App\Models\Conversation;
 use App\Models\PipelineRun;
+use App\Models\User;
 use App\Modules\AI\AiConfiguration;
 use App\Modules\AI\AiStage;
+use App\Modules\BrandMemory\BrandMemory;
 use App\Modules\Skills\SkillDefinition;
 use App\Modules\Skills\SkillsCatalog;
 use Illuminate\Support\Facades\DB;
@@ -16,13 +18,19 @@ final class SubmitWork
     public function __construct(
         private readonly SkillsCatalog $skills,
         private readonly AiConfiguration $configuration,
+        private readonly BrandMemory $brandMemory,
     ) {}
 
     public function submit(Conversation $conversation, string $content, array $expected = []): PipelineRun
     {
-        $selection = $this->configuration->capture($expected);
-
-        return DB::transaction(function () use ($conversation, $content, $selection): PipelineRun {
+        return DB::transaction(function () use ($conversation, $content, $expected): PipelineRun {
+            User::query()->lockForUpdate()->findOrFail($conversation->user_id);
+            $selection = $this->configuration->capture($expected, (int) $conversation->user_id);
+            $snapshot = $this->brandMemory->snapshot(
+                (int) $conversation->user_id,
+                $selection['ai_mode'],
+                isset($expected['expected_brand_revision']) ? (int) $expected['expected_brand_revision'] : null,
+            );
             $message = $conversation->messages()->create([
                 'role' => 'owner',
                 'content' => $content,
@@ -32,6 +40,7 @@ final class SubmitWork
                 'message_id' => $message->id,
                 'status' => 'queued',
                 ...$selection,
+                'brand_snapshot' => $snapshot,
             ]);
 
             $run->tasks()->createMany(array_map(

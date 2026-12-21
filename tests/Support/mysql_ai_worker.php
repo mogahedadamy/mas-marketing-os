@@ -6,6 +6,7 @@ use App\Modules\AI\ProviderGateway;
 use App\Modules\Orchestration\AI\RunAiPipeline;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -16,6 +17,7 @@ $db = config('database.connections.mysql');
 if (PHP_SAPI !== 'cli' || ! $app->environment('testing')
     || config('database.default') !== 'mysql' || ($db['database'] ?? null) !== 'mas_foundation_test'
     || ($db['username'] ?? null) !== 'mas_ci' || ! in_array($db['host'] ?? null, ['127.0.0.1', 'localhost'], true)
+    || getenv('MAS_MYSQL_FIXTURE_TIME') !== '2026-12-20T10:00:00+00:00'
     || ! empty($db['url']) || ! empty($db['unix_socket']) || config('mas_ai.openai_key') !== 'fake-concurrency-key') {
     exit(2);
 }
@@ -24,19 +26,23 @@ if ($argc !== 5 || ! ctype_digit($argv[1]) || AiStage::tryFrom($argv[2]) === nul
     exit(3);
 }
 [, $runId, $stage, $directory, $worker] = $argv;
+Date::setTestNow(getenv('MAS_MYSQL_FIXTURE_TIME'));
 Http::preventStrayRequests();
 Queue::fake();
 
-$app->instance(ProviderGateway::class, new class($directory) implements ProviderGateway
+$app->instance(ProviderGateway::class, new class($directory, (int) $runId) implements ProviderGateway
 {
-    public function __construct(private readonly string $directory) {}
+    public function __construct(private readonly string $directory, private readonly int $runId) {}
 
-    public function generate(string $provider, string $model, AiStage $stage, string $instructions, array $context): array
+    public function generate(string $provider, string $model, AiStage $stage, string $instructions, array $context, int $runId, string $claimToken): array
     {
+        if ($runId !== $this->runId || $claimToken === '') {
+            throw new RuntimeException('Incorrect provider run identity.');
+        }
         if (DB::transactionLevel() !== 0) {
             throw new RuntimeException('Provider ran inside a database transaction.');
         }
-        file_put_contents($this->directory.'/calls', $stage->value."\n", FILE_APPEND | LOCK_EX);
+        file_put_contents($this->directory.'/calls', $this->runId.':'.$stage->value."\n", FILE_APPEND | LOCK_EX);
         // Keep the winner's claim active while the second independent worker contends.
         usleep(600000);
 

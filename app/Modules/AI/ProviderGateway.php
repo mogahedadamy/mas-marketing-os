@@ -6,5 +6,5 @@ namespace App\Modules\AI;
 interface ProviderGateway
 {
     /** The returned array is untrusted until validated against the selected stage. */
-    public function generate(string $provider, string $model, AiStage $stage, string $instructions, array $context): array;
+    public function generate(string $provider, string $model, AiStage $stage, string $instructions, array $context, int $runId, string $claimToken): array;
 }

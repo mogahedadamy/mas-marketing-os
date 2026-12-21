@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
 
 final class CreateOwner extends Command
@@ -14,6 +15,12 @@ final class CreateOwner extends Command
 
     public function handle(): int
     {
+        if (User::query()->exists()) {
+            $this->error('This installation already has an account. No second owner is permitted.');
+
+            return self::FAILURE;
+        }
+
         $email = strtolower(trim((string) $this->argument('email')));
         $name = trim((string) $this->option('name'));
 
@@ -38,7 +45,14 @@ final class CreateOwner extends Command
             return self::FAILURE;
         }
 
-        User::query()->create(['name' => $name, 'email' => $email, 'password' => $password]);
+        try {
+            User::query()->create(['name' => $name, 'email' => $email, 'password' => $password]);
+        } catch (UniqueConstraintViolationException) {
+            // Another local provisioning process may have won the race.
+            $this->error('This installation already has an account. No second owner is permitted.');
+
+            return self::FAILURE;
+        }
         $this->info('Owner created. Sign in through /login.');
 
         return self::SUCCESS;

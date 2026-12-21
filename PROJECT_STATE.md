@@ -1,54 +1,46 @@
 # الحالة الحالية — MAS Marketing OS
 
-آخر تحديث: 2026-12-20 (Africa/Khartoum).
-الفرع: `codex/foundation-01`. المرحلة: FOUNDATION-01 / MVP-02 (D-012): المسار النصي الأول لمحرك الوكالة منفذ ومختبر محليًا عبر Fake HTTP. ليس إصدار إنتاج؛ MySQL الحي/التزامن والمزوّد الحي والاستضافة غير مثبتة.
-
-## الدورة الجديدة D-013
-اعتمد المالك تنفيذ Intent Router، Brand Memory وProvider Management. بدأ العمل في فرع التطوير؛ الافتراضي Mock، لا مفتاح حي/تكلفة/نشر خارجي. معايير القبول: فهم محافظ للمقصد، فصل الاستشارة المحلية، ذاكرة مالك محفوظة واشتراك صريح قبل إرسالها لمزوّد، إعداد آمن وميزانية لا تتجاوزها محاولات API، اختبارات وفحص الانحدار.
+آخر تحديث: 2026-12-21 (Africa/Khartoum).
+الفرع: `codex/foundation-01`. المرحلة: FOUNDATION-01 / MVP-02–03، دفعة D-013/D-014. **تثبيت شخصي بمالك بشري واحد**، محرك وكالة نصي وتوجيه مقصد وذاكرة علامة وإعداد مزوّد وميزانية تقديرية، منفذة ومختبرة محليًا. ليس إصدار إنتاج؛ MySQL والتزامن الحقيقي وCI والمزود الحي والاستضافة غير مثبتة.
 
 ## ما تم
-- D-011: Laravel 13.48.0/PHP 8.4 + React/TypeScript/Inertia + MySQL 8.4 LTS؛ Modular Monolith وDB queue. D-012: وافق المالك على إعادة التحقق MySQL ثم محرك AI Orchestration.
-- تسجيل دخول المالك الآمن، محادثات معزولة وواجهة عربية متجاوبة، طابور دائم وموافقة نسخة المسودة وMock publishing محمية من التكرار.
-- SDK فعلي `laravel/ai` v1.6.0 مع composer.lock؛ ProviderGateway نصي وadapter OpenAI أولي اختياري؛ لا نموذج افتراضي ولا اعتماد لمزوّد حي أو ميزانية. عدم تفعيل أي مفتاح أو استهلاك خارجي؛ Mock افتراضي.
-- CMO → Writer → Reviewer: مراحل مستقلة وإصدارات Skills 2.0.0 للـAI، إصدارات Mock 1.0.0 محفوظة. المهمة تثبت النمط/المزوّد/النموذج المطلوب، والنتيجة تُتحقق بنوع وحجم ومخطط ثابت، ولا أدوات/تنفيذ خارجي.
-- فصل طلب HTTP عن المعاملة، claim fenced/checkpoint لكل مرحلة، إيقاف آمن لحالة غير مؤكدة، لا retry مدفوع تلقائيًا، واسترداد صريح للمرحلة queued التي لم تصل لطابور التنفيذ. المراجعة تربط نص المسودة الذي راجعه المراجع؛ رفض المراجع لا يولد مسودة للموافقة.
-- Dashboard يعرض وضع التشغيل ونتائج الأدوار ومصدر كل مسودة، مع رفض الإرسال عند إعداد غير مكتمل/تغيّر إعداد، وإفصاح عن معالجة النص بواسطة مزوّد AI عند تفعيله مستقبلًا.
-- Migration إضافية للـprovenance وclaim وcheckpoint output؛ لا تعديل للمهاجرة الأصلية. Refactoring ومراجعة مستقلة من فريق الجودة/الأمن. الملفات الإنتاجية متخصصة؛ أكبر ملف PHP إنتاجي 161 سطرًا تقريبًا، وتجربة الاختبارات أطول لسيناريوهاتها.
-- Workflow CI يثبت lockfiles، يدعم التشغيل اليدوي، يفحص نسخة MySQL 8.4 ويدير SQLite/MySQL. اختبار تنافس عملي مجهز لعاملين مستقلين (Provider Fake).
+- D-011: Laravel 13.48.0/PHP 8.4 + React/TypeScript/Inertia + MySQL 8.4 LTS؛ Modular Monolith وDB queue.
+- D-014: لا تسجيل عام ولا مستخدمين أو ملاك آخرين أو SaaS؛ أمر `mas:owner-create` يرفض حسابًا ثانيًا، قيد unique على owner_slot الافتراضي 1، الدخول والجلسة يتحققان من المالك الوحيد. Migration إضافية تحفظ المالك القائم وتتوقف إذا وجدت أكثر من سجل قديم دون حذف. استبقي دفاع الملكية الداخلي؛ الحسابات الاجتماعية/العلامات المستقبلية لا تعني مستخدمين إضافيين. لا reset عام أو حساب مدير منفصل.
+- واجهة عربية chat-first متجاوبة، محادثات محفوظة، worker دائم وطابور؛ مسودة محددة النسخة وموافقة بشرية ونشر Mock محمي من التكرار.
+- D-012: Laravel AI SDK v1.6.0، adapter OpenAI النصي الأول، Fake HTTP؛ CMO → Writer → Reviewer، مهارات AI 2.0.0 وMock 1.0.0 مثبتة. تحقق من شكل وحجم المخرجات، فصل HTTP عن المعاملة، claim/checkpoint ووقف الحالات غير المؤكدة بدل retry مدفوع. لا أدوات تنفيذ خارجية.
+- D-013: `app/Modules/Intent` توجيه ثنائي اللغة محافظ (auto أو اختيار صريح للمحتوى/استراتيجية/حالة/استشارة)، توضيح عند اللبس، ردود محلية منفصلة وموسومة لا تحجز ميزانية أو ترسل HTTP؛ ليست محادثة LLM عامة. طلبات النشر/ربط/رد خارجي لا تنفذ.
+- `app/Modules/BrandMemory` ملف مهني مشفر، تعديل بإصدار ولقطة مشفرة ثابتة للمهمة؛ مشاركة AI opt-in وتحقق الإذن قبل HTTP، إبطال الموافقة يوقف المهمة القديمة؛ لا ذاكرة المحادثة الكاملة أو seed تلقائية. الهوية المهنية للمؤسس مثال قابل للتحرير.
+- `app/Modules/Providers` إعدادات المالك من الواجهة (المفتاح write-only مشفر)، model/limits/version مثبتة، stale-save guard وHMAC version للمهمة، خادم Mock افتراضي. حصة محاولات شهرية UTC وحجز تقديري بالدولار سنت/محاولة ودفتر محاولات وقفل المالك ومنع replay/تكرار dispatch. لا استرجاع حجز غير مؤكد. المبلغ تقديري لا يضمن سقف الفاتورة الحقيقية؛ لا أسعار مفترضة ولا تصالح فاتورة حي. Legacy env فقط بإذن وقيود صريحة ولا fallback.
+- فصل وحدات Controllers/Intent/BrandMemory/Providers/AI/Orchestration/Workspace، وUI settings/intent/components/hooks. وفق mas-refactoring؛ أكبر ملفات PHP الإنتاجية 161 سطرًا وTS/TSX 118 سطرًا (لا تجاوز لعتبات المراجعة). لا دمج إلى main أو نشر إنتاجي.
 
-## نتائج الاختبارات الفعلية
+## نتائج التحقق
 | الفحص | النتيجة |
 |---|---|
-| PHP 8.4.27، Composer 2.11.4، Composer validate --strict | نجح |
-| PHP lint | 76 ملفًا، نجح |
-| Laravel suite (SQLite in-memory) | 35 passed (433 assertions)، 1 skipped خاص بـMySQL |
-| اختبارات AI/Gateway ضمن الإجمالي | 19 passed/209 assertions، نقل HTTP fake للـSDK؛ اختبار طلبات 3 مراحل، pinning، الأذونات، عزل السياق، مخرجات غير صحيحة، 307/503/انقطاع، منع التكرار والفشل الآمن، استرداد وفصل المعاملة وتثبيت نص المراجعة |
+| PHP 8.4.27 + Composer 2.11.4، composer validate --strict | نجح |
+| PHP lint | نجح (105 ملفات في الشجرة النهائية) |
+| Laravel suite SQLite in-memory | **94 passed / 853 assertions؛ 2 skipped** خاصان بـ MySQL |
+| اختبارات provider/pipeline/brand/adapter ضمن الإجمالي | 34 passed / 441 assertions؛ نقل SDK عبر Fake HTTP فقط، حصة/منع تكرار وفشل آمن ونسخة قديمة وإلغاء مشاركة |
+| D-014 واختبارات الانحدار المتعلقة به ضمن الإجمالي | 64 passed / 525 assertions (متداخلة مع الإجمالي؛ لا تجمع العددين) |
 | npm typecheck / npm build | نجح |
-| Browser smoke (Laravel + DB SQLite دائم + worker فعلي، وضع Mock) | نجح: الدخول، عزل المحادثة، queue، موافقة ونشر Mock، الهاتف، logout/back |
-| Browser AI UI fixture (Chromium؛ اعتراض جميع الطلبات) | نجح: provenance، إعداد ناقص/قديم، الإفصاح، الفشل، non-polling بعد التوقف، الموافقة، 320/390px |
-| Upgrade migration على نسخة من بيانات اختبار قديمة | نجح: أعداد جميع السجلات محفوظة وold runs بقيت Mock |
-| Composer audit --locked وnpm audit --omit=dev | لا advisories/ثغرات معروفة أبلغت عنها الأدوات وقت الفحص؛ ليس ضمانًا أمنيًا |
-| MySQL 8.4.13 | حزم Oracle الرسمية/تبعيات متحقق من SHA256؛ نجح version وتهيئة datadir. بدء الخادم فشل MY-010269 بسبب منع AF_UNIX (EPERM). لا نتائج MySQL أو concurrency فعلية |
-| GitHub Actions السابق | run [#1](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50619533910) بلا jobs؛ run [#2](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50619640241) فشل runner_id=0 وsteps=[]، سجل 404. سبب عدم إسناد Runner غير مثبت. CI #3 [50646073295](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50646073295) للـcommit `be160f85` فشل أيضًا قبل تنفيذ الاختبارات: job `verify` انتهى خلال 8 ثوانٍ، runner_id=0 وrunner_name فارغ وsteps=[]، سجل 404 BlobNotFound. لم يعمل Runner ولا يوجد سبب جذري مثبت؛ لا نتيجة MySQL/CI. |
-| Docker/shared/VPS وAI حي/LinkedIn | لم تختبر ولم تنشر |
+| Browser smoke | نجح Chromium على Laravel + DB SQLite دائم + worker فعلي: دخول، محادثة، status محلي، إعدادات الذاكرة والمزود وحفظها، مفتاح fixture دون كشف، سياق Mock، مسودة/موافقة/نشر Mock، 320/390px، logout/back |
+| Browser AI fixture | نجح Chromium باعتراض HTTP محليًا: pinning/brand، وضع AI غير مكتمل ومسارات محلية، أخطاء وتطهير المفتاح، نتيجة وحصص تقديرية، 320/390، polling |
+| Upgrade migration | نجح على نسخة D-012: تطابقت جميع القيم القديمة لسبعة جداول (1 owner/1 conversation/4 messages/2 runs/6 tasks/1 draft/1 publication)، canonical owner=1؛ القديم لا يكتسب تصريح تسعير AI جديد؛ لا سجل حجز. اختبار ترقية >1 owner يرفض دون حذف |
+| Composer audit --locked وnpm audit --omit=dev | فحص التبعيات المقفلة قبل الدفعة: 0 advisories/ثغرات معروفة أبلغت عنها الأدوات؛ لم تتغير lockfiles؛ ليست ضمانًا أمنيًا |
+| MySQL الفعلي | لم يُنفذ الاختبار؛ السابقة Oracle MySQL 8.4.13 initialize نجحت لكن منع AF_UNIX مع EPERM. أُعد اختبار عاملين لنفس المرحلة واختبار مهمتين لآخر حصة. SQLite لا يثبت InnoDB |
+| GitHub Actions | آخر دليل سابق CI [#3](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50646073295) runner_id=0، بلا steps، سجل 404، السبب الجذري غير مثبت. يلزم رصد CI الجديد على commit الدفعة |
+| Docker/shared/VPS وAI حي/LinkedIn | لم تختبر ولم تنشر؛ لا مفاتيح حية أو استدعاء مدفوع أو حساب اجتماعي |
 
-## الحدود والديون
-- لا حكم على جودة نموذج حي أو استهلاكه، معرف المزوّد/النموذج هو المطلوب من الإعداد وليس snapshot مثبتًا من استجابة حية؛ لا إحصاء تكلفة/ميزانية شاملة أو تصالح مع فاتورة API. لا تفعيل حي قبل قرار مستقل عن المالك.
-- جميع الرسائل تسلك مسار محتوى في هذه الشريحة؛ لا توجيه مقاصد عامة للـCoordinator، لا ذاكرة علامة أو تاريخ محادثة للمزود ولا بقية أقسام الوكالة بعد.
-- الاسترداد يدوي؛ لا scheduled due-time أو global kill switch أو OAuth/ردود/نشر خارجي أو Analytics حي. لا ضمان أن استضافة مشتركة تسمح بمهلة عامل مناسبة. لا دمج أو إطلاق دون إذن.
-- MySQL CI والتزامن الحقيقي مطلوبان قبل إغلاق FOUNDATION-01. اختبار SQLite لا يثبت قفل InnoDB. لا idempotency key لإعادة إرسال طلب المستخدم نفسه؛ كل رسالة مستقلة، أما إعادة تسليم job نفسها فمحمية.
-
-## نقطة الاستئناف
-1. حل قيد بيئة MySQL وإتاحة Runner فعلي، تشغيل suite واختبار MySQL 8.4 لعاملين متزامنين وفحص جميع النتائج؛ دليل التشغيل في docs/FOUNDATION_RUNBOOK.md.
-2. متابعة MVP-02/MVP-03: توجيه مقصد الرسائل، ذاكرة العلامة المهنية، إعداد مزودات آمن وميزانية ومراقبة التشغيل؛ لا مكالمة حية قبل اختيار المالك والإذن.
-3. LinkedIn الرسمي LI-01 فقط بعد التحقق من أذونات التطبيق والحساب، ثم LI-02 للجدولة وkill switch والنتائج.
-4. راجع [AI_ORCHESTRATION.md](docs/AI_ORCHESTRATION.md) وسجل [HANDOFF](docs/HANDOFF.md) و[DECISIONS](docs/DECISIONS.md) قبل العمل.
+## الحدود والخطوة التالية
+1. تحقق MySQL 8.4 على عامل CI أو جهاز مناسب، بما فيه تزامن الحصة وقفل المرحلة؛ لا اعتماد إنتاج دون الدليل.
+2. أكمل تجربة محادثة الوكالة: فهم دلالي متقدم ومحادثة متخصصة وذاكرة تاريخ محدودة، تطوير بقية الأقسام والتعديل/الجدول وفق موافقة المالك.
+3. LinkedIn الرسمي أولوية: تكامل OAuth/قدرات الحساب ثم الجدولة/kill switch وسجل الموافقات/الإحصاءات؛ إذا لا إذن رسمي استخدم مسودات وتدخل يدوي. لا scraping أو تحايل أو نشر دون إذن.
+4. لا recovery آلي/جدولة تشغيلية خارجية بعد؛ `mas:recover-pending` استرداد يدوي مقيد. لا idempotency key لإعادة إرسال طلب المستخدم نفسه (إعادة تسليم job نفسها محمية).
+5. راجع [AGENCY_CONTEXT](docs/AGENCY_CONTEXT.md) و[FOUNDATION_RUNBOOK](docs/FOUNDATION_RUNBOOK.md) و[HANDOFF](docs/HANDOFF.md) و[DECISIONS](docs/DECISIONS.md).
 
 | المرحلة | الحالة |
 |---|---|
-| GOV-01 / DISC-01 | اعتمدت الوثائق والتقنية |
-| FOUNDATION-01 | نجح Mock محليًا؛ MySQL والاستضافة غير مثبتين |
-| REF-01 | تقسيم ومراجعة الجودة طبقا |
-| MVP-02 | شريحة نصية أولى للوكالة منفذة واختبرت عبر Fake؛ التوسع/الحية لم يتحققا |
-| MVP-03 | بوابة المسودة والموافقة متاحة؛ استكمال تجربة المحتوى |
-| LI-01 / LI-02 / DEP-01 | لم يُفعّل ربط خارجي أو جدولة/استضافة إنتاجية |
+| GOV-01 / DISC-01 | وثائق وتقنية معتمدة |
+| FOUNDATION-01 | نجح محليًا؛ MySQL والاستضافة لم تثبت |
+| REF-01 | تقسيم ومراجعة وفق Skill مستمران |
+| MVP-01/02/03 | أساس شخصي وCMO/Writer/Reviewer وintent محلي/brand/provider وموافقة Mock، جاهزية محلية فقط |
+| LI-01/LI-02/DEP-01 | لم يفعل OAuth أو نشر خارجي أو جدولة/استضافة إنتاجية |

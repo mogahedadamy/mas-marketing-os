@@ -9,6 +9,7 @@ use Throwable;
 final class AiFailure extends RuntimeException
 {
     public const CONFIGURATION = 'إعدادات الذكاء الاصطناعي غير متطابقة مع المهمة. راجع المسؤول.';
+    public const BUDGET = 'بلغت ميزانية المحاولات الشهرية حدّها. راجع إعدادات المزود قبل طلب جديد.';
     public const INVALID = 'تعذر التحقق من نتيجة الذكاء الاصطناعي. لم تُنشأ مسودة.';
     public const PROVIDER = 'تعذر إكمال طلب الذكاء الاصطناعي. لا إعادة إرسال تلقائي؛ راجع المسؤول.';
     public const UNCERTAIN = 'توقفت معالجة طلب الذكاء الاصطناعي دون تأكيد نتيجته. لا إعادة إرسال تلقائي.';
@@ -18,7 +19,7 @@ final class AiFailure extends RuntimeException
     public static function safeMessage(Throwable $exception): string
     {
         return $exception instanceof self && in_array($exception->getMessage(), [
-            self::CONFIGURATION, self::INVALID, self::PROVIDER, self::UNCERTAIN, self::REVIEW, self::SKILL,
+            self::CONFIGURATION, self::BUDGET, self::INVALID, self::PROVIDER, self::UNCERTAIN, self::REVIEW, self::SKILL,
         ], true) ? $exception->getMessage() : self::PROVIDER;
     }
 }

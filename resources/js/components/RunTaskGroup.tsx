@@ -15,8 +15,8 @@ const statuses: Record<string, { label: string; tone: string }> = {
 
 const departments: Record<string, string> = {
     CMO: 'مدير الوكالة · التخطيط',
-    Writer: 'فريق المحتوى · الكتابة',
-    Reviewer: 'فريق الجودة · المراجعة',
+    Writer: 'وكيل المحتوى · الكتابة',
+    Reviewer: 'وكيل الجودة · المراجعة',
 };
 
 function TaskRow({ task }: { task: AgencyTask }) {
@@ -70,7 +70,7 @@ export function RunTaskGroup({ tasks }: { tasks: AgencyTask[] }) {
             {stopped && (
                 <div className="run-error" role="alert">
                     {run.run_error && <p dir="auto">{run.run_error}</p>}
-                    <p>{run.ai_mode === 'ai' ? 'اطلب من مسؤول التشغيل مراجعة حالة الطلب قبل إعادة إرساله.' : 'اطلب من مسؤول التشغيل استعادة المهمة المتوقفة.'}</p>
+                    <p>{run.ai_mode === 'ai' ? 'راجع حالة التشغيل قبل إعادة إرسال الطلب.' : 'راجع حالة التشغيل واستعد المهمة المتوقفة.'}</p>
                 </div>
             )}
         </div>

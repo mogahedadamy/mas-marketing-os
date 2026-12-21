@@ -17,7 +17,7 @@ export function useWorkflowPolling(conversation: Conversation | null) {
         const id = window.setInterval(() => {
             if (disposed || inFlight || document.visibilityState !== 'visible') return;
             inFlight = true;
-            router.reload({ only: ['activeConversation', 'mode', 'ai'], onFinish: () => { inFlight = false; } });
+            router.reload({ only: ['activeConversation', 'mode', 'ai', 'brand', 'providerSettings'], onFinish: () => { inFlight = false; } });
         }, 2500);
         return () => {
             disposed = true;

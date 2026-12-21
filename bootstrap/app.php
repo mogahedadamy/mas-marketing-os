@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureInstallationOwner;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -12,11 +13,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [HandleInertiaRequests::class]);
+        $middleware->web(append: [HandleInertiaRequests::class, EnsureInstallationOwner::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo('/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Keep framework exception handling; production disables debug output.
+        // Never flash a write-only provider credential into session or client props.
+        $exceptions->dontFlash(['api_key']);
     })
     ->create();

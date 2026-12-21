@@ -2,24 +2,46 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use App\Modules\AI\AiConfiguration;
 use App\Modules\AI\AiFailure;
 use App\Modules\AI\AiStage;
 use App\Modules\AI\ProviderGateway;
+use App\Modules\Orchestration\AI\ClaimAiStage;
+use App\Modules\Orchestration\AI\StageClaim;
+use App\Modules\Orchestration\SubmitWork;
+use App\Modules\Providers\AttemptBudget;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 final class AiProviderGatewayTest extends TestCase
 {
+    use DatabaseMigrations;
+
+    private StageClaim $claim;
     protected function setUp(): void
     {
         parent::setUp();
         config([
             'mas_ai.driver' => 'ai', 'mas_ai.provider' => 'openai',
             'mas_ai.model' => 'test-model', 'mas_ai.openai_key' => 'fake-secret-key',
+            'mas_ai.legacy_enabled' => true, 'mas_ai.legacy_monthly_request_limit' => 20,
+            'mas_ai.legacy_monthly_budget_cents' => 200, 'mas_ai.legacy_per_request_cents' => 10,
         ]);
+        Queue::fake();
+        $owner = User::create(['name' => 'Gateway fixture', 'email' => 'gateway@example.test', 'password' => 'test-password']);
+        $conversation = $owner->conversations()->create(['title' => 'Gateway fixture']);
+        $run = app(SubmitWork::class)->submit($conversation, 'Gateway fixture brief', [
+            'expected_mode' => 'ai', 'expected_provider' => 'openai', 'expected_model' => 'test-model',
+            'expected_settings_version' => app(AiConfiguration::class)->publicStatus($owner->id)['settings_version'],
+        ]);
+        $this->claim = app(ClaimAiStage::class)->claim($run->id, AiStage::Plan);
+        app(AttemptBudget::class)->dispatch($run->id, $this->claim->token, AiStage::Plan, 'openai', 'test-model');
     }
 
     public function test_connection_failure_is_sanitized_without_retry(): void
@@ -75,7 +97,7 @@ final class AiProviderGatewayTest extends TestCase
     {
         Http::fake();
         try {
-            $this->gateway()->generate('openai', 'test-model', AiStage::Plan, 'instructions', ['request' => 'fake-secret-key']);
+            $this->gateway()->generate('openai', 'test-model', AiStage::Plan, 'instructions', ['request' => ['nested' => 'fake-secret-key']], $this->claim->runId, $this->claim->token);
             $this->fail('Secret must not be sent as user content.');
         } catch (AiFailure $failure) {
             $this->assertSame(AiFailure::INVALID, $failure->getMessage());
@@ -89,10 +111,30 @@ final class AiProviderGatewayTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_unclaimed_and_replayed_http_dispatches_never_spend(): void
+    {
+        Http::fake(['https://api.openai.com/v1/responses' => Http::response($this->response('{"plan":"safe plan"}'))]);
+        try {
+            $this->gateway()->generate('openai', 'test-model', AiStage::Plan, 'instructions', ['request' => 'brief'], $this->claim->runId, 'wrong-token');
+            $this->fail('A call with invalid claim token was allowed.');
+        } catch (AiFailure $failure) {
+            $this->assertSame(AiFailure::CONFIGURATION, $failure->getMessage());
+        }
+        Http::assertNothingSent();
+
+        $this->assertSame(['plan' => 'safe plan'], $this->gateway()->generate(
+            'openai', 'test-model', AiStage::Plan, 'instructions', ['request' => 'brief'], $this->claim->runId, $this->claim->token,
+        ));
+        $this->assertFailure(AiFailure::UNCERTAIN);
+        Http::assertSentCount(1);
+        $this->assertDatabaseCount('provider_attempts', 1);
+        $this->assertDatabaseHas('provider_monthly_usage', ['attempts' => 1, 'reserved_cents' => 10]);
+    }
+
     private function assertFailure(string $message): void
     {
         try {
-            $this->gateway()->generate('openai', 'test-model', AiStage::Plan, 'instructions', ['request' => 'brief']);
+            $this->gateway()->generate('openai', 'test-model', AiStage::Plan, 'instructions', ['request' => 'brief'], $this->claim->runId, $this->claim->token);
             $this->fail('Invalid provider response was accepted.');
         } catch (AiFailure $failure) {
             $this->assertSame($message, $failure->getMessage());

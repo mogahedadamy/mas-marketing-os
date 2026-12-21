@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Tests\Support\NonOwnerFixture;
 use Tests\TestCase;
 
 final class OwnerAccessTest extends TestCase
@@ -90,6 +93,52 @@ final class OwnerAccessTest extends TestCase
 
         $this->artisan('mas:owner-create', ['email' => 'owner@example.test'])
             ->assertExitCode(1);
+        $this->artisan('mas:owner-create', ['email' => 'second@example.test'])
+            ->assertExitCode(1);
         $this->assertDatabaseCount('users', 1);
+        $this->assertSame(User::OWNER_SLOT, (int) $owner->owner_slot);
+    }
+
+    public function test_database_rejects_second_normal_insert_even_with_distinct_email(): void
+    {
+        User::query()->create([
+            'name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'valid-owner-password',
+        ]);
+
+        try {
+            DB::table('users')->insert([
+                'name' => 'Second', 'email' => 'second@example.test', 'password' => Hash::make('second-owner-password'),
+            ]);
+            $this->fail('A second canonical owner must not be insertable.');
+        } catch (UniqueConstraintViolationException) {
+            $this->assertDatabaseCount('users', 1);
+        }
+    }
+
+    public function test_synthetic_non_owner_cannot_authenticate_even_with_valid_credentials_or_prior_session(): void
+    {
+        $owner = User::query()->create([
+            'name' => 'Owner', 'email' => 'owner@example.test', 'password' => 'valid-owner-password',
+        ]);
+        $nonOwner = NonOwnerFixture::create('non-owner@example.test');
+        $this->assertTrue(Hash::check(NonOwnerFixture::PASSWORD, $nonOwner->password));
+
+        $this->from('/login')->post('/login', [
+            'email' => $nonOwner->email, 'password' => NonOwnerFixture::PASSWORD,
+            'owner_slot' => 2,
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->actingAs($nonOwner)->post('/conversations', ['title' => 'Unauthorized'])->assertRedirect('/login');
+        $this->assertGuest();
+        $this->assertDatabaseCount('conversations', 0);
+
+        // Revoke a stale authenticated identity by changing its slot via
+        // the DB; the middleware must not trust the model in the session.
+        $this->actingAs($owner);
+        $this->get('/')->assertOk();
+        DB::table('users')->where('id', $owner->id)->update(['owner_slot' => 3]);
+        $this->get('/')->assertRedirect('/login');
+        $this->assertGuest();
     }
 }

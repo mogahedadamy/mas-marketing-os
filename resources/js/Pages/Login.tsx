@@ -19,7 +19,7 @@ export default function Login({ flash }: SharedPageProps) {
                 <div className="login-brand-copy">
                     <span className="login-private"><ShieldCheck size={17} /> مساحة عمل خاصة</span>
                     <h1>أدر وكالتك التسويقية من محادثة واحدة.</h1>
-                    <p>خطط مع مدير الوكالة، تابع مهام الفرق، وراجع المحتوى قبل الموافقة.</p>
+                    <p>خطط مع مدير الوكالة، تابع مهام الوكلاء، وراجع المحتوى قبل الموافقة.</p>
                 </div>
                 <span className="login-brand-footer">MAS Smart Solution · Suda Technologies</span>
             </section>
@@ -28,7 +28,7 @@ export default function Login({ flash }: SharedPageProps) {
                 <div className="login-form-card">
                     <div className="login-lock"><LockKeyhole size={25} /></div>
                     <h2>أهلًا بعودتك</h2>
-                    <p className="login-subtitle">سجّل الدخول إلى مساحة المالك.</p>
+                    <p className="login-subtitle">سجّل الدخول إلى مساحتك الشخصية.</p>
                     <FlashNotice flash={flash} />
                     <form onSubmit={submit} className="login-form">
                         <div className="form-field">

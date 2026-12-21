@@ -11,12 +11,14 @@ class PipelineRun extends Model
 {
     protected $fillable = [
         'message_id', 'status', 'error', 'ai_mode', 'ai_provider', 'ai_model',
-        'claim_token', 'claim_expires_at',
+        'claim_token', 'claim_expires_at', 'ai_settings_version', 'brand_snapshot',
     ];
+
+    protected $hidden = ['brand_snapshot', 'ai_settings_version', 'claim_token'];
 
     protected function casts(): array
     {
-        return ['claim_expires_at' => 'datetime'];
+        return ['claim_expires_at' => 'datetime', 'brand_snapshot' => 'encrypted:array'];
     }
 
     public function conversation(): BelongsTo

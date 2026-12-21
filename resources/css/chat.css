@@ -42,3 +42,15 @@
     .empty-chat { min-height: 280px; }
     .composer-area { padding: 9px 13px 17px; }
 }
+.composer-options { display: flex; align-items: center; gap: 7px 12px; flex-wrap: wrap; min-width: 0; }
+.intent-picker { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.intent-picker select { min-height: 35px; max-width: 150px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--canvas); font: inherit; }
+.intent-picker select:focus-visible { outline: 2px solid #72b69f; outline-offset: 2px; }
+.message-meta { flex-wrap: wrap; }
+.message-source { font-size: 10px; color: var(--primary-dark); background: var(--primary-soft); padding: 4px 7px; border-radius: 6px; }
+.send-button { flex: 0 0 auto; }
+@media (max-width: 380px) {
+    .composer-options { gap: 5px; }
+    .composer-policy { font-size: 10px; }
+    .intent-picker select { min-height: 36px; }
+}

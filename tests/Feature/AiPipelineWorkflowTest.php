@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Conversation;
 use App\Models\PipelineRun;
 use App\Models\User;
+use App\Modules\AI\AiConfiguration;
 use App\Modules\AI\AiFailure;
 use App\Modules\AI\AiStage;
 use App\Modules\Orchestration\AI\ClaimAiStage;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\NonOwnerFixture;
 use Tests\TestCase;
 
 final class AiPipelineWorkflowTest extends TestCase
@@ -34,12 +36,14 @@ final class AiPipelineWorkflowTest extends TestCase
         config([
             'mas_ai.driver' => 'ai', 'mas_ai.provider' => 'openai',
             'mas_ai.model' => 'test-model', 'mas_ai.openai_key' => 'fake-key-no-live',
+            'mas_ai.legacy_enabled' => true, 'mas_ai.legacy_monthly_request_limit' => 100,
+            'mas_ai.legacy_monthly_budget_cents' => 1000, 'mas_ai.legacy_per_request_cents' => 10,
         ]);
     }
 
     public function test_real_sdk_one_step_requests_are_pinned_bounded_and_checkpointed(): void
     {
-        $other = User::create(['name' => 'Other', 'email' => 'other-ai@example.test', 'password' => 'fake-password']);
+        $other = NonOwnerFixture::create('other-ai@example.test');
         $other->conversations()->create(['title' => 'private conversation'])->messages()->create([
             'role' => 'owner', 'content' => 'second owner private text',
         ]);
@@ -108,7 +112,7 @@ final class AiPipelineWorkflowTest extends TestCase
     public function test_consent_and_configuration_are_required_before_any_enqueue(): void
     {
         Http::fake();
-        $this->post($this->url(), ['content' => 'legacy request'])->assertSessionHasErrors('content');
+        $this->post($this->url(), ['content' => 'legacy request', 'intent' => 'content'])->assertSessionHasErrors('content');
         $this->post($this->url(), [...$this->payload(), 'expected_mode' => 'mock'])->assertSessionHasErrors('content');
         $this->post($this->url(), [...$this->payload(), 'expected_model' => 'stale-model'])->assertSessionHasErrors('content');
         config(['mas_ai.openai_key' => null]);
@@ -133,7 +137,7 @@ final class AiPipelineWorkflowTest extends TestCase
         $this->assertDatabaseCount('drafts', 0);
 
         config(['mas_ai.driver' => 'mock']);
-        $this->post($this->url(), ['content' => 'old mock'])->assertRedirect();
+        $this->post($this->url(), ['content' => 'old mock', 'intent' => 'content'])->assertRedirect();
         $mockRun = PipelineRun::query()->latest('id')->firstOrFail();
         config(['mas_ai.driver' => 'ai']);
         $this->workOnce();
@@ -260,7 +264,11 @@ final class AiPipelineWorkflowTest extends TestCase
 
     private function payload(): array
     {
-        return ['content' => 'طلب المالك فقط', 'expected_mode' => 'ai', 'expected_provider' => 'openai', 'expected_model' => 'test-model'];
+        return [
+            'content' => 'طلب المالك فقط', 'intent' => 'content', 'expected_mode' => 'ai',
+            'expected_provider' => 'openai', 'expected_model' => 'test-model',
+            'expected_settings_version' => app(AiConfiguration::class)->publicStatus($this->conversation->user_id)['settings_version'],
+        ];
     }
 
     private function submit(): PipelineRun

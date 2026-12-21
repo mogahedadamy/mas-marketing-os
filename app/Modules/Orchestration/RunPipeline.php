@@ -4,6 +4,7 @@ namespace App\Modules\Orchestration;
 
 use App\Models\PipelineRun;
 use App\Models\Task;
+use App\Modules\BrandMemory\BrandMemory;
 use App\Modules\Orchestration\AI\RunAiPipeline;
 use App\Modules\Skills\SkillsCatalog;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,7 @@ final class RunPipeline
         private readonly MockContentWriter $writer,
         private readonly SkillsCatalog $skills,
         private readonly RunAiPipeline $ai,
+        private readonly BrandMemory $brandMemory,
     ) {}
 
     public function execute(int $runId, ?string $department = null): void
@@ -46,7 +48,7 @@ final class RunPipeline
             ]);
 
             $run->draft()->create([
-                'content' => $this->writer->write($run->message->content),
+                'content' => $this->writer->write($run->message->content, $this->brandMemory->forMock($run)),
                 'revision' => 1,
                 'status' => 'pending',
             ]);

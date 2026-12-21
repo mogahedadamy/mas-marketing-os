@@ -3,6 +3,7 @@ import { Bot, ChevronDown, MessageCircle, Plus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { AIConfiguration, AIMode, ChatMessage, Conversation } from '../types/agency';
 import { ChatComposer } from './ChatComposer';
+import { intentLabels } from './IntentPicker';
 
 function formatMessageTime(date: string): string {
     const timestamp = new Date(date);
@@ -18,7 +19,10 @@ function Message({ message }: { message: ChatMessage }) {
                 {owner ? 'أ' : <Bot size={20} />}
             </span>
             <div className="message-body">
-                <div className="message-meta"><strong>{role}</strong><time dateTime={message.created_at}>{formatMessageTime(message.created_at)}</time></div>
+                <div className="message-meta">
+                    <strong>{role}</strong><time dateTime={message.created_at}>{formatMessageTime(message.created_at)}</time>
+                    {!owner && message.source === 'local' && <span className="message-source">محلي · {message.intent ? intentLabels[message.intent] : 'رد الوكالة'}</span>}
+                </div>
                 <p className="message-copy" dir="auto">{message.content}</p>
             </div>
         </article>
@@ -29,9 +33,11 @@ interface ConversationChatProps {
     conversation: Conversation | null;
     mode: AIMode;
     ai: AIConfiguration;
+    shareBrand: boolean;
+    brandRevision: number;
 }
 
-export function ConversationChat({ conversation, mode, ai }: ConversationChatProps) {
+export function ConversationChat({ conversation, mode, ai, shareBrand, brandRevision }: ConversationChatProps) {
     const create = useForm({ title: '' });
     const endRef = useRef<HTMLDivElement>(null);
     const logRef = useRef<HTMLDivElement>(null);
@@ -68,13 +74,13 @@ export function ConversationChat({ conversation, mode, ai }: ConversationChatPro
                     <div className="empty-chat small-empty">
                         <span className="empty-icon"><Bot size={32} strokeWidth={1.7} /></span>
                         <h2>معك مدير وكالة MAS</h2>
-                        <p>اذكر الهدف والجمهور المستهدف، وسأوزع طلبك على فرق الوكالة. ستبقى أنت صاحب قرار الموافقة.</p>
+                        <p>اطلب صناعة محتوى أو خطة أو استشارة، أو اسأل عن حالة العمل. ستبقى أنت صاحب قرار الموافقة على المسودات.</p>
                     </div>
                 )}
                 {conversation.messages.map((message) => <Message key={message.id} message={message} />)}
                 <div ref={endRef} />
             </div>
-            <ChatComposer key={conversation.id} conversationId={conversation.id} mode={mode} ai={ai} />
+            <ChatComposer key={conversation.id} conversationId={conversation.id} mode={mode} ai={ai} shareBrand={shareBrand} brandRevision={brandRevision} />
         </main>
     );
 }

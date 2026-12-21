@@ -7,6 +7,7 @@ use App\Models\Task;
 use App\Modules\AI\AiFailure;
 use App\Modules\AI\AiStage;
 use App\Modules\AI\StageOutput;
+use App\Modules\BrandMemory\BrandMemory;
 use App\Modules\Skills\SkillDefinition;
 use App\Modules\Skills\SkillsCatalog;
 use DomainException;
@@ -16,6 +17,7 @@ final class StageTasks
     public function __construct(
         private readonly SkillsCatalog $skills,
         private readonly StageOutput $output,
+        private readonly BrandMemory $brandMemory,
     ) {}
 
     public function task(PipelineRun $run, AiStage $stage): Task
@@ -66,6 +68,10 @@ final class StageTasks
             throw new AiFailure(AiFailure::SKILL);
         }
         $context = ['request' => $brief->content];
+        $brand = $this->brandMemory->forAi($run);
+        if ($brand !== null) {
+            $context['brand_memory'] = $brand;
+        }
         foreach (AiStage::cases() as $prior) {
             if ($prior === $stage) {
                 break;

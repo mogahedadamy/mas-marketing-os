@@ -31,6 +31,10 @@ abstract class TestCase extends BaseTestCase
         // Tests may explicitly opt into AI with fake credentials, but never
         // inherit a developer's real provider key or make a stray HTTP call.
         $config->set('mas_ai.driver', 'mock');
+        $config->set('mas_ai.legacy_enabled', false);
+        $config->set('mas_ai.legacy_monthly_request_limit', 0);
+        $config->set('mas_ai.legacy_monthly_budget_cents', 0);
+        $config->set('mas_ai.legacy_per_request_cents', 0);
         $config->set('mas_ai.provider', null);
         $config->set('mas_ai.model', null);
         $config->set('mas_ai.openai_key', null);

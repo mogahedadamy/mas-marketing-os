@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +26,7 @@ final class AuthController
 
         $credentials['email'] = strtolower(trim($credentials['email']));
 
-        if (strlen($credentials['password']) > 72 || ! Auth::attempt($credentials)) {
+        if (strlen($credentials['password']) > 72 || ! Auth::attempt([...$credentials, 'owner_slot' => User::OWNER_SLOT])) {
             throw ValidationException::withMessages(['email' => 'البريد الإلكتروني أو كلمة المرور غير صحيحة.']);
         }
 

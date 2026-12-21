@@ -26,7 +26,9 @@ base = dict(component='Dashboard', url='/?conversation=1', version='fixture', cl
         {'id':2, 'run_id':3,'revision':1,'content':'مسودة مولدة','created_at':'2026-12-20T10:01:00Z','status':'pending','ai_mode':'ai','ai_provider':'openai','ai_model':'fixture-model'}
     ]},
     'auth':{'user':{'id':1,'name':'مالك'}},
-    'mode':'ai','ai':{'configured':True,'provider':'openai','model':'fixture-model'},
+    'mode':'ai','ai':{'configured':True,'provider':'openai','model':'fixture-model','settings_version':'fixture-settings-version'},
+    'brand': {'profile':'ملف مهني تجريبي','companies':'','products':'','positioning':'','tone':'','avoid':'','approved_facts':'','share_with_ai':True,'revision':4,'updated_at':None},
+    'providerSettings': {'enabled': True,'revision':3,'has_key':True,'model':'fixture-model','provider':'openai','monthly_request_limit':10,'monthly_budget_cents':100,'per_request_cents':10,'server_allows_live':True,'source':'owner','usage':{'month':'2026-12','attempts':2,'reserved_cents':20,'remaining_attempts':8,'remaining_cents':80}},
     'flash':{}, 'errors':{},
 })
 with sync_playwright() as p:
@@ -50,10 +52,19 @@ with sync_playwright() as p:
                 file=public/'assets'/Path(path).name
                 r.fulfill(body=file.read_bytes(),content_type='text/javascript' if file.suffix=='.js' else 'text/css')
             elif req.method=='POST':
-                submits.append(req.post_data_json)
+                submits.append((path, req.post_data_json))
                 updated = copy.deepcopy(fixture)
-                updated['props']['ai']['model'] = 'updated-model'
-                updated['props']['errors'] = {'expected_model': 'STALE_MODEL'}
+                if path == '/settings/provider':
+                    updated['props']['errors'] = {'api_key': 'INVALID_KEY'}
+                elif req.post_data_json.get('intent') == 'status':
+                    updated['props']['activeConversation']['messages'] = [
+                        {'id': 10, 'role':'owner','content':'حالة العمل','created_at':'2026-12-20T10:00:00Z','source':'local','intent':'status'},
+                        {'id': 11, 'role':'cmo','content':'حالة المساحة المحلية','created_at':'2026-12-20T10:00:01Z','source':'local','intent':'status'},
+                    ]
+                else:
+                    updated['props']['ai']['model'] = 'updated-model'
+                    updated['props']['ai']['settings_version'] = 'updated-settings-version'
+                    updated['props']['errors'] = {'expected_settings_version': 'STALE_SETTINGS_VERSION'}
                 r.fulfill(status=200,content_type='application/json',headers={'X-Inertia':'true'},body=json.dumps(updated))
             elif req.headers.get('x-inertia'):
                 refresh.append(req.url)
@@ -78,12 +89,14 @@ with sync_playwright() as p:
         expect(page.get_by_text('تعذر استكمال الطلب')).to_be_visible()
         page.get_by_text('عرض النتيجة').click()
         expect(page.get_by_text('نتيجة تخطيط آمنة')).to_be_visible()
+        page.locator('#request-intent').select_option('content')
         page.locator('#message').fill('نص طلب')
         if ready:
             expect(page.locator('.composer-notice')).to_contain_text('openai / fixture-model')
+            expect(page.locator('.composer-notice')).to_contain_text('وذاكرة علامتك التي وافقت على مشاركتها')
             page.get_by_role('button',name='إرسال الرسالة').click()
             page.wait_for_timeout(250)
-            assert submits == [{'content':'نص طلب','expected_mode':'ai','expected_provider':'openai','expected_model':'fixture-model'}], submits
+            assert submits == [('/conversations/1/messages', {'content':'نص طلب','intent':'content','expected_mode':'ai','expected_provider':'openai','expected_model':'fixture-model','expected_settings_version':'fixture-settings-version','expected_brand_revision':4})], submits
             expect(page.get_by_text('تغيرت إعدادات المعالجة أو تعذّر التحقق منها.',exact=False)).to_be_visible()
             expect(page.locator('.composer-notice')).to_contain_text('updated-model')
             expect(page.locator('#message')).to_have_value('نص طلب')
@@ -92,6 +105,33 @@ with sync_playwright() as p:
             page.locator('#message').press('Enter')
             page.wait_for_timeout(300)
             assert not submits
+            page.locator('#request-intent').select_option('auto')
+            expect(page.get_by_role('button',name='إرسال الرسالة')).to_be_enabled()
+        # Explicit local commands stay usable without a ready provider or disclosure.
+        page.locator('#request-intent').select_option('status')
+        page.locator('#message').fill('حالة العمل')
+        expect(page.locator('.composer-notice')).to_have_count(0)
+        page.get_by_role('button',name='إرسال الرسالة').click()
+        expect(page.get_by_text('محلي · متابعة العمل')).to_be_visible()
+        assert submits[-1][1]['intent'] == 'status', submits
+        expect(page.locator('#message')).to_have_value('')
+        page.get_by_role('button',name='إعدادات الوكالة').click()
+        dialog = page.get_by_role('dialog',name='إعدادات الوكالة')
+        expect(dialog.locator('#brand-profile')).to_have_value('ملف مهني تجريبي')
+        dialog.get_by_role('button',name='مزوّد الذكاء الاصطناعي').click()
+        expect(dialog.locator('.provider-metrics')).to_contain_text('$0.20')
+        dialog.locator('#key-action').select_option('replace')
+        fake_key = 'fixture-invalid-key-only'
+        dialog.locator('#api-key').fill(fake_key)
+        dialog.get_by_role('button',name='حفظ إعدادات المزوّد').click()
+        expect(dialog.get_by_text('تعذّر التحقق من المفتاح أو حفظه.',exact=False)).to_be_visible()
+        expect(dialog.locator('#api-key')).to_have_value('')
+        expect(dialog.get_by_role('button',name='حفظ إعدادات المزوّد')).to_be_disabled()
+        assert submits[-1][0] == '/settings/provider'
+        assert submits[-1][1]['api_key'] == fake_key
+        assert submits[-1][1]['expected_revision'] == 3
+        assert fake_key not in page.content(), 'Secret embedded in page markup'
+        dialog.get_by_role('button',name='إغلاق إعدادات الوكالة').click()
         page.wait_for_timeout(2700)
         assert not refresh, 'Terminal run still polls: '+repr(refresh)
         for width in [390,320]:
@@ -101,4 +141,4 @@ with sync_playwright() as p:
         assert not errors,errors
         page.close()
     browser.close()
-print('PASS UI fixture: configured/unconfigured, explicit expected route data, mixed provenance, terminal stop polling, stale configuration feedback, human approval, result disclosure, mobile 390/320')
+print('PASS UI fixture: configured/unconfigured, local routing, pinned AI/brand revisions, mixed provenance, terminal stop polling, stale settings feedback, owner approval, provider usage, write-only fake key error clearing, mobile 390/320')

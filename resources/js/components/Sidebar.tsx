@@ -51,7 +51,7 @@ export function Sidebar({ conversations, activeId, user, open, onClose, onOpenin
                     {create.errors.title && <p role="alert" className="form-error">{create.errors.title}</p>}
                 </nav>
                 <div className="sidebar-footer">
-                    <div className="user-box"><span className="avatar avatar-owner">{user?.name?.trim().charAt(0) || 'م'}</span><span className="user-name"><strong dir="auto">{user?.name ?? 'المالك'}</strong><small>مساحة المالك</small></span></div>
+                    <div className="user-box"><span className="avatar avatar-owner">{user?.name?.trim().charAt(0) || 'م'}</span><span className="user-name"><strong dir="auto">{user?.name ?? 'المالك'}</strong><small>مساحتك الشخصية</small></span></div>
                     <button className="icon-button logout-button" onClick={() => logout.post('/logout')} disabled={logout.processing} aria-label="تسجيل الخروج"><LogOut size={19} /></button>
                 </div>
             </aside>

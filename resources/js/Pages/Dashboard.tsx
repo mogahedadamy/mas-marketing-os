@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { Menu, PanelLeft } from 'lucide-react';
+import { Menu, PanelLeft, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { ConversationChat } from '../components/ConversationChat';
 import { ExecutionMode } from '../components/ExecutionMode';
@@ -8,9 +8,12 @@ import { Sidebar } from '../components/Sidebar';
 import { WorkflowPanel } from '../components/WorkflowPanel';
 import { useWorkflowPolling } from '../hooks/useWorkflowPolling';
 import type { DashboardProps } from '../types/agency';
+import { emptyBrand, emptyProvider } from '../types/settings';
+import { SettingsDialog } from '../components/settings/SettingsDialog';
 
-export default function Dashboard({ conversations, activeConversation, mode, ai, auth, flash }: DashboardProps) {
+export default function Dashboard({ conversations, activeConversation, mode, ai, auth, flash, brand = emptyBrand, providerSettings = emptyProvider }: DashboardProps) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState(false);
     const [openingConversation, setOpeningConversation] = useState(false);
     useWorkflowPolling(openingConversation ? null : activeConversation);
 
@@ -28,6 +31,7 @@ export default function Dashboard({ conversations, activeConversation, mode, ai,
                     </div>
                     <div className="topbar-actions">
                         <ExecutionMode mode={mode} ai={ai} />
+                        <button className="icon-button settings-open" type="button" aria-label="إعدادات الوكالة" title="إعدادات الوكالة" onClick={() => setSettingsOpen(true)}><Settings size={20} /></button>
                         <button className="icon-button workflow-jump" type="button" aria-label="عرض المهام والموافقات" onClick={jumpToWorkflow}><PanelLeft size={20} /></button>
                     </div>
                 </header>
@@ -38,11 +42,12 @@ export default function Dashboard({ conversations, activeConversation, mode, ai,
                     </main>
                 ) : (
                     <div className="workspace-grid">
-                        <ConversationChat conversation={activeConversation} mode={mode} ai={ai} />
+                        <ConversationChat conversation={activeConversation} mode={mode} ai={ai} shareBrand={brand.share_with_ai} brandRevision={brand.revision} />
                         <WorkflowPanel conversation={activeConversation} />
                     </div>
                 )}
             </div>
+            {settingsOpen && <SettingsDialog brand={brand} provider={providerSettings} onClose={() => setSettingsOpen(false)} />}
         </div>
     );
 }

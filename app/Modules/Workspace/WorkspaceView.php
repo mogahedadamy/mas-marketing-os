@@ -7,12 +7,18 @@ use App\Models\Draft;
 use App\Models\Message;
 use App\Models\PipelineRun;
 use App\Modules\AI\AiConfiguration;
+use App\Modules\BrandMemory\BrandMemory;
+use App\Modules\Providers\ProviderManagement;
 use App\Models\Task;
 use App\Models\User;
 
 final class WorkspaceView
 {
-    public function __construct(private readonly AiConfiguration $configuration) {}
+    public function __construct(
+        private readonly AiConfiguration $configuration,
+        private readonly BrandMemory $brand,
+        private readonly ProviderManagement $providers,
+    ) {}
 
     public function dashboard(User $owner, ?int $conversationId): array
     {
@@ -26,8 +32,10 @@ final class WorkspaceView
         return [
             'conversations' => $conversations->toArray(),
             'activeConversation' => $active ? $this->conversation($active) : null,
-            'mode' => $this->configuration->mode(),
-            'ai' => $this->configuration->publicStatus(),
+            'mode' => $this->configuration->mode($owner->id),
+            'ai' => $this->configuration->publicStatus($owner->id),
+            'brand' => $this->brand->view($owner),
+            'providerSettings' => $this->providers->view($owner->id),
         ];
     }
 
@@ -43,6 +51,8 @@ final class WorkspaceView
             'messages' => $messages->reverse()->values()->map(fn (Message $message) => [
                 'id' => $message->id,
                 'role' => $message->role,
+                'intent' => $message->intent,
+                'source' => $message->source,
                 'content' => $message->content,
                 'created_at' => $message->created_at->toISOString(),
             ])->all(),

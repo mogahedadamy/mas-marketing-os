@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BrandMemoryController;
+use App\Http\Controllers\ProviderSettingsController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DraftController;
@@ -13,6 +15,8 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
+    Route::post('/settings/brand', [BrandMemoryController::class, 'update'])->name('settings.brand');
+    Route::post('/settings/provider', [ProviderSettingsController::class, 'update'])->name('settings.provider');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/conversations', [ConversationController::class, 'create'])->name('conversations.create');
     Route::post('/conversations/{conversation}/messages', [ConversationController::class, 'message'])

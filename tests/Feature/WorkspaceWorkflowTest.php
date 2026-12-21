@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\NonOwnerFixture;
 use Tests\TestCase;
 
 final class WorkspaceWorkflowTest extends TestCase
@@ -168,11 +169,10 @@ final class WorkspaceWorkflowTest extends TestCase
         $draft = $this->createDraft();
         $conversationId = $draft->run->conversation_id;
 
-        $otherOwner = User::query()->create([
-            'name' => 'Other owner', 'email' => 'other@example.test', 'password' => 'other-valid-password',
-        ]);
-
-        $this->actingAs($otherOwner);
+        $otherOwner = NonOwnerFixture::create('other@example.test');
+        // Simulate an unauthorized record already present in the DB while
+        // keeping the one canonical owner signed in.
+        DB::table('conversations')->where('id', $conversationId)->update(['user_id' => $otherOwner->id]);
         $this->get('/')->assertInertia(
             fn (Assert $page) => $page->component('Dashboard', false)
                 ->where('activeConversation', null)->has('conversations', 0)

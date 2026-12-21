@@ -1,3 +1,8 @@
+import type { BrandProfile, ProviderSettings } from './settings';
+
+export type RequestIntent = 'auto' | 'content' | 'strategy' | 'status' | 'advice';
+export type ResolvedIntent = Exclude<RequestIntent, 'auto'> | 'clarify' | 'unsupported';
+
 export interface ConversationSummary {
     id: number;
     title: string;
@@ -8,6 +13,8 @@ export interface ChatMessage {
     role: string;
     content: string;
     created_at: string;
+    intent?: ResolvedIntent;
+    source?: 'pipeline' | 'local';
 }
 
 export type AIMode = 'mock' | 'ai';
@@ -16,6 +23,7 @@ export interface AIConfiguration {
     configured: boolean;
     provider: string | null;
     model: string | null;
+    settings_version?: string | null;
 }
 
 export interface AIProvenance {
@@ -62,4 +70,6 @@ export interface DashboardProps extends SharedPageProps {
     activeConversation: Conversation | null;
     mode: AIMode;
     ai: AIConfiguration;
+    brand?: BrandProfile;
+    providerSettings?: ProviderSettings;
 }

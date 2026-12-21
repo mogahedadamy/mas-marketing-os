@@ -4,7 +4,8 @@ namespace App\Modules\AI;
 
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
-use Illuminate\Support\Facades\DB;
+use App\Modules\Providers\AttemptBudget;
+use App\Modules\BrandMemory\BrandMemory;
 use Laravel\Ai\Gateway\StepContext;
 use Laravel\Ai\Gateway\TextGenerationOptions;
 use Laravel\Ai\Messages\UserMessage;
@@ -15,20 +16,20 @@ use Throwable;
 final class LaravelAiProviderGateway implements ProviderGateway
 {
     public function __construct(
-        private readonly AiConfiguration $config,
+        private readonly AttemptBudget $budget,
+        private readonly BrandMemory $brandMemory,
         private readonly StageOutput $output,
         private readonly Dispatcher $events,
     ) {}
 
-    public function generate(string $provider, string $model, AiStage $stage, string $instructions, array $context): array
+    public function generate(string $provider, string $model, AiStage $stage, string $instructions, array $context, int $runId, string $claimToken): array
     {
-        if (DB::transactionLevel() !== 0 || ! $this->config->configured() || $provider !== 'openai' || $model !== $this->config->model()) {
-            throw new AiFailure(AiFailure::CONFIGURATION);
-        }
-        $key = $this->config->key();
+        $policy = $this->budget->authorizeHttp($runId, $claimToken, $stage, $provider, $model);
+        $this->brandMemory->assertCanShare($runId);
+        $key = $policy->key();
         $prompt = json_encode($context, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         if (strlen($prompt) > 40000 || str_contains($instructions, $key)
-            || collect($context)->contains(fn ($value) => is_string($value) && str_contains($value, $key))) {
+            || str_contains($prompt, $key)) {
             throw new AiFailure(AiFailure::INVALID);
         }
         $gateway = new SingleStepOpenAiGateway($this->events);
