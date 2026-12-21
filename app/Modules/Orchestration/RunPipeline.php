@@ -65,7 +65,7 @@ final class RunPipeline
 
             $run->conversation->messages()->create([
                 'role' => 'cmo',
-                'content' => 'أنجز فريق المحاكاة مهام الخطة والكتابة والمراجعة. المسودة بانتظار قرارك؛ لم يُربط أي حساب ولم يحدث أي نشر.',
+                'content' => 'أنجز فريق المحاكاة مهام الخطة والكتابة والمراجعة. المسودة بانتظار قرارك. لم يحدث أي نشر.',
             ]);
 
             $run->update(['status' => 'completed', 'error' => null]);

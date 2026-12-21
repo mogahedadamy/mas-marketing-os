@@ -63,7 +63,7 @@ final class CompleteAiStage
             throw new AiFailure(AiFailure::SKILL);
         }
         $run->draft()->create(['content' => $reviewedDraft, 'revision' => 1, 'status' => 'pending']);
-        $this->finish($run, 'أنجز الفريق الخطة والكتابة والمراجعة النصية. المسودة بانتظار قرارك؛ لم يُربط أي حساب ولم يحدث أي نشر.', 'content');
+        $this->finish($run, 'أنجز الفريق الخطة والكتابة والمراجعة النصية. المسودة بانتظار قرارك. لم يحدث أي نشر.', 'content');
     }
 
     private function finish(PipelineRun $run, string $reply, string $intent): void
