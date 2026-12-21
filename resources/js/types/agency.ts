@@ -1,6 +1,6 @@
 import type { BrandProfile, ProviderSettings } from './settings';
 
-export type RequestIntent = 'auto' | 'content' | 'strategy' | 'status' | 'advice';
+export type RequestIntent = 'auto' | 'dialogue' | 'content' | 'strategy' | 'status' | 'advice';
 export type ResolvedIntent = Exclude<RequestIntent, 'auto'> | 'clarify' | 'unsupported' | 'memory';
 
 export interface ConversationSummary {

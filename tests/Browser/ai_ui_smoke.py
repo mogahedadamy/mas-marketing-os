@@ -107,6 +107,17 @@ with sync_playwright() as p:
             assert not submits
             page.locator('#request-intent').select_option('auto')
             expect(page.get_by_role('button',name='إرسال الرسالة')).to_be_enabled()
+        page.locator('#request-intent').select_option('dialogue')
+        send = page.get_by_role('button',name='إرسال الرسالة')
+        expect(send).to_be_disabled()
+        if ready:
+            consent = page.locator('.composer-notice input')
+            consent.check()
+            expect(send).to_be_enabled()
+            send.click()
+            expect(consent).not_to_be_checked()
+            assert submits[-1][1]['dialogue_consent'] is True
+            assert submits[-1][1]['intent'] == 'dialogue'
         # Explicit local commands stay usable without a ready provider or disclosure.
         page.locator('#request-intent').select_option('status')
         page.locator('#message').fill('حالة العمل')

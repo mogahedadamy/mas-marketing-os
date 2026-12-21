@@ -21,6 +21,7 @@ function Message({ message }: { message: ChatMessage }) {
             <div className="message-body">
                 <div className="message-meta">
                     <strong>{role}</strong><time dateTime={message.created_at}>{formatMessageTime(message.created_at)}</time>
+                    {!owner && message.intent === 'dialogue' && <span className="message-source">حوار بالذكاء الاصطناعي</span>}
                     {!owner && message.source === 'local' && <span className="message-source">محلي · {message.intent ? intentLabels[message.intent] : 'رد الوكالة'}</span>}
                 </div>
                 <p className="message-copy" dir="auto">{message.content}</p>

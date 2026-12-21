@@ -14,6 +14,7 @@ const statuses: Record<string, { label: string; tone: string }> = {
 };
 
 const departments: Record<string, string> = {
+    Dialogue: 'مدير الوكالة · الحوار',
     CMO: 'مدير الوكالة · التخطيط',
     Writer: 'وكيل المحتوى · الكتابة',
     Reviewer: 'وكيل الجودة · المراجعة',
