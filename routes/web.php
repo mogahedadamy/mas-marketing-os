@@ -6,10 +6,13 @@ use App\Http\Controllers\ProviderSettingsController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DraftController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LinkedInController;
 use App\Http\Controllers\PublicationController;
 use App\Http\Controllers\SafetyController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/health', [HealthController::class, 'public'])->name('health');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'show'])->name('login');
@@ -20,6 +23,7 @@ Route::middleware('guest')->group(function (): void {
 Route::get('/linkedin/callback', [LinkedInController::class, 'callback'])->name('linkedin.callback');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/system/readiness', [HealthController::class, 'readiness'])->name('system.readiness');
     Route::post('/linkedin/connect', [LinkedInController::class, 'connect'])->middleware('throttle:5,1')->name('linkedin.connect');
     Route::post('/linkedin/disconnect', [LinkedInController::class, 'disconnect'])->name('linkedin.disconnect');
     Route::post('/safety/kill-switch', [SafetyController::class, 'toggleKillSwitch'])->name('safety.kill-switch');

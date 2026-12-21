@@ -6,6 +6,7 @@ use App\Jobs\ExecutePublication;
 use App\Models\Draft;
 use App\Models\Publication;
 use App\Modules\Audit\AuditLogService;
+use App\Modules\Operations\SystemReadiness;
 use App\Modules\Safety\GlobalKillSwitch;
 use Illuminate\Support\Facades\DB;
 
@@ -14,6 +15,7 @@ final class PublicationDispatcher
     public function __construct(
         private readonly GlobalKillSwitch $killSwitch,
         private readonly AuditLogService $audit,
+        private readonly SystemReadiness $readiness,
     ) {}
 
     /**
@@ -22,6 +24,7 @@ final class PublicationDispatcher
      */
     public function dispatchDue(): array
     {
+        $this->readiness->recordSchedulerHeartbeat();
         $counts = ['queued' => 0, 'missed' => 0, 'paused' => 0, 'expired_uncertain' => 0];
         $graceMinutes = max(1, (int) config('linkedin.schedule_grace_minutes', 15));
 

@@ -12,6 +12,7 @@ use App\Modules\AI\AiConfiguration;
 use App\Modules\Analytics\PostAnalyticsService;
 use App\Modules\Audit\AuditLogService;
 use App\Modules\BrandMemory\BrandMemory;
+use App\Modules\Operations\SystemReadiness;
 use App\Modules\Providers\ProviderManagement;
 use App\Modules\Publishing\PublicationHistory;
 use App\Modules\Safety\GlobalKillSwitch;
@@ -31,6 +32,7 @@ final class WorkspaceView
         private readonly AuditLogService $audit,
         private readonly PublicationHistory $publications,
         private readonly PostAnalyticsService $analytics,
+        private readonly SystemReadiness $readiness,
     ) {}
 
     public function dashboard(User $owner, ?int $conversationId): array
@@ -54,6 +56,7 @@ final class WorkspaceView
             'publications' => $this->publications->recent($owner->id, 25),
             'analytics' => $this->analytics->summary($owner->id, 15),
             'auditLogs' => $this->audit->recent($owner->id, 25),
+            'systemReadiness' => $this->readiness->inspect($owner->id),
         ];
     }
 
