@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Modules\AI\AiConfiguration;
 use App\Modules\AI\AiStage;
 use App\Modules\BrandMemory\BrandMemory;
+use App\Modules\Orchestration\AI\DialogueContext;
 use App\Modules\Skills\SkillDefinition;
 use App\Modules\Skills\SkillsCatalog;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,7 @@ final class SubmitWork
         private readonly SkillsCatalog $skills,
         private readonly AiConfiguration $configuration,
         private readonly BrandMemory $brandMemory,
+        private readonly DialogueContext $dialogueContext,
     ) {}
 
     public function submit(Conversation $conversation, string $content, array $expected = []): PipelineRun
@@ -26,13 +28,16 @@ final class SubmitWork
         return DB::transaction(function () use ($conversation, $content, $expected): PipelineRun {
             User::query()->lockForUpdate()->findOrFail($conversation->user_id);
             $selection = $this->configuration->capture($expected, (int) $conversation->user_id);
-            $snapshot = $this->brandMemory->snapshot(
+            $dialogue = ($expected['intent'] ?? null) === 'dialogue';
+            $context = $dialogue ? $this->dialogueContext->capture($conversation, $selection, $expected) : null;
+            $snapshot = $dialogue ? null : $this->brandMemory->snapshot(
                 (int) $conversation->user_id,
                 $selection['ai_mode'],
                 isset($expected['expected_brand_revision']) ? (int) $expected['expected_brand_revision'] : null,
             );
             $message = $conversation->messages()->create([
                 'role' => 'owner',
+                'intent' => $dialogue ? 'dialogue' : 'content',
                 'content' => $content,
             ]);
 
@@ -41,6 +46,7 @@ final class SubmitWork
                 'status' => 'queued',
                 ...$selection,
                 'brand_snapshot' => $snapshot,
+                'dialogue_context' => $context,
             ]);
 
             $run->tasks()->createMany(array_map(
@@ -51,11 +57,12 @@ final class SubmitWork
                     'status' => 'queued',
                     'summary' => $skill->initialSummary,
                 ],
-                $this->skills->current($selection['ai_mode']),
+                $dialogue ? [$this->skills->dialogue()] : $this->skills->current($selection['ai_mode']),
             ));
 
             $conversation->touch();
-            ProcessPipeline::dispatch($run->id, $run->ai_mode === 'ai' ? AiStage::Plan->value : null)->afterCommit();
+            $first = $dialogue ? AiStage::Dialogue : AiStage::Plan;
+            ProcessPipeline::dispatch($run->id, $run->ai_mode === 'ai' ? $first->value : null)->afterCommit();
 
             return $run;
         });

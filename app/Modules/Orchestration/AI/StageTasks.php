@@ -18,6 +18,7 @@ final class StageTasks
         private readonly SkillsCatalog $skills,
         private readonly StageOutput $output,
         private readonly BrandMemory $brandMemory,
+        private readonly DialogueContext $dialogueContext,
     ) {}
 
     public function task(PipelineRun $run, AiStage $stage): Task
@@ -38,7 +39,8 @@ final class StageTasks
     public function next(PipelineRun $run): ?AiStage
     {
         $next = null;
-        foreach (AiStage::cases() as $stage) {
+        $stages = $run->getRawOriginal('dialogue_context') === null ? AiStage::contentStages() : [AiStage::Dialogue];
+        foreach ($stages as $stage) {
             $task = $this->task($run, $stage);
             $this->skill($task, $stage);
             if ($task->status === 'completed') {
@@ -53,7 +55,7 @@ final class StageTasks
                 throw new AiFailure(AiFailure::SKILL);
             }
         }
-        if ($run->tasks()->count() !== count(AiStage::cases())) {
+        if ($run->tasks()->count() !== count($stages)) {
             throw new AiFailure(AiFailure::SKILL);
         }
 
@@ -68,11 +70,17 @@ final class StageTasks
             throw new AiFailure(AiFailure::SKILL);
         }
         $context = ['request' => $brief->content];
+        if ($brief->source !== 'pipeline' || $brief->intent !== ($stage === AiStage::Dialogue ? 'dialogue' : 'content')) {
+            throw new AiFailure(AiFailure::SKILL);
+        }
+        if ($stage === AiStage::Dialogue) {
+            return $context + ['history' => $this->dialogueContext->history($run)];
+        }
         $brand = $this->brandMemory->forAi($run);
         if ($brand !== null) {
             $context['brand_memory'] = $brand;
         }
-        foreach (AiStage::cases() as $prior) {
+        foreach (AiStage::contentStages() as $prior) {
             if ($prior === $stage) {
                 break;
             }

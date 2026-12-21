@@ -34,7 +34,9 @@ final class CompleteAiStage
                 return;
             }
             $task->update(['output' => $validated, 'status' => 'completed', 'summary' => $claim->stage->summary()]);
-            if ($claim->stage === AiStage::Review) {
+            if ($claim->stage === AiStage::Dialogue) {
+                $this->finish($run, $validated['reply'], 'dialogue');
+            } elseif ($claim->stage === AiStage::Review) {
                 $this->finishReview($run, $validated, $claim->context['draft']);
             } else {
                 $run->update(['status' => 'queued', 'claim_token' => null, 'claim_expires_at' => null]);
@@ -61,9 +63,13 @@ final class CompleteAiStage
             throw new AiFailure(AiFailure::SKILL);
         }
         $run->draft()->create(['content' => $reviewedDraft, 'revision' => 1, 'status' => 'pending']);
+        $this->finish($run, 'أنجز الفريق الخطة والكتابة والمراجعة النصية. المسودة بانتظار قرارك؛ لم يُربط أي حساب ولم يحدث أي نشر.', 'content');
+    }
+
+    private function finish(PipelineRun $run, string $reply, string $intent): void
+    {
         $run->conversation->messages()->create([
-            'role' => 'cmo',
-            'content' => 'أنجز الفريق الخطة والكتابة والمراجعة النصية. المسودة بانتظار قرارك؛ لم يُربط أي حساب ولم يحدث أي نشر.',
+            'role' => 'cmo', 'content' => $reply, 'intent' => $intent, 'source' => 'pipeline',
         ]);
         $run->update(['status' => 'completed', 'error' => null, 'claim_token' => null, 'claim_expires_at' => null]);
         $run->conversation->touch();

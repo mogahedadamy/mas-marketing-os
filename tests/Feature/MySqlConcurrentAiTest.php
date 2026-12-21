@@ -40,7 +40,7 @@ final class MySqlConcurrentAiTest extends TestCase
             'expected_settings_version' => app(AiConfiguration::class)->publicStatus($owner->id)['settings_version'],
         ]);
 
-        foreach (AiStage::cases() as $stage) {
+        foreach (AiStage::contentStages() as $stage) {
             $calls = $this->runConcurrentWorkers([$run->id, $run->id], $stage);
             $this->assertSame([$run->id.':'.$stage->value], $calls);
             $this->assertDatabaseHas('tasks', [

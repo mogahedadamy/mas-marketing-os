@@ -5,6 +5,7 @@ namespace App\Modules\Intent;
 enum MessageIntent: string
 {
     case Auto = 'auto';
+    case Dialogue = 'dialogue';
     case Content = 'content';
     case Strategy = 'strategy';
     case Status = 'status';
@@ -17,7 +18,7 @@ enum MessageIntent: string
     {
         return array_map(
             fn (self $intent): string => $intent->value,
-            [self::Auto, self::Content, self::Strategy, self::Status, self::Advice],
+            [self::Auto, self::Content, self::Dialogue, self::Strategy, self::Status, self::Advice],
         );
     }
 }

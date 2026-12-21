@@ -10,10 +10,18 @@ enum AiStage: string
     case Plan = 'CMO';
     case Write = 'Writer';
     case Review = 'Reviewer';
+    case Dialogue = 'Dialogue';
+
+    /** @return list<self> */
+    public static function contentStages(): array
+    {
+        return [self::Plan, self::Write, self::Review];
+    }
 
     public function action(): string
     {
         return match ($this) {
+            self::Dialogue => 'ai.dialogue',
             self::Plan => 'ai.plan',
             self::Write => 'ai.write-draft',
             self::Review => 'ai.review-draft',
@@ -23,6 +31,7 @@ enum AiStage: string
     public function field(): string
     {
         return match ($this) {
+            self::Dialogue => 'reply',
             self::Plan => 'plan',
             self::Write => 'draft',
             self::Review => 'feedback',
@@ -33,7 +42,7 @@ enum AiStage: string
     {
         return match ($this) {
             self::Plan, self::Review => 1600,
-            self::Write => 3000,
+            self::Dialogue, self::Write => 3000,
         };
     }
 
@@ -50,6 +59,7 @@ enum AiStage: string
     public function summary(): string
     {
         return match ($this) {
+            self::Dialogue => 'وصل رد مدير الوكالة في المحادثة.',
             self::Plan => 'تم إعداد الخطة النصية.',
             self::Write => 'تمت صياغة النص بانتظار المراجعة.',
             self::Review => 'تمت المراجعة الآلية؛ القرار النهائي للمالك.',
@@ -61,7 +71,7 @@ enum AiStage: string
         return match ($this) {
             self::Plan => self::Write,
             self::Write => self::Review,
-            self::Review => null,
+            self::Dialogue, self::Review => null,
         };
     }
 }

@@ -32,7 +32,7 @@ final class SubmitRoutedMessage
 
             $choice = MessageIntent::from($input['intent'] ?? 'auto');
             $intent = $this->router->resolve($text, $choice);
-            if ($intent === MessageIntent::Content) {
+            if ($intent === MessageIntent::Content || $intent === MessageIntent::Dialogue) {
                 $this->work->submit($conversation, $text, $input);
 
                 return;

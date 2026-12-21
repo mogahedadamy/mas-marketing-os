@@ -26,6 +26,7 @@ final class ConversationController
         $data = $request->validate([
             'content' => ['required', 'string', 'max:4000'],
             'intent' => ['nullable', 'string', Rule::in(MessageIntent::choices())],
+            'dialogue_consent' => ['nullable', 'boolean'],
             'expected_mode' => ['nullable', 'in:mock,ai'],
             'expected_provider' => ['nullable', 'string', 'max:30'],
             'expected_model' => ['nullable', 'string', 'max:100'],
