@@ -9,7 +9,6 @@ use App\Modules\BrandMemory\BrandMemory;
 use Laravel\Ai\Gateway\StepContext;
 use Laravel\Ai\Gateway\TextGenerationOptions;
 use Laravel\Ai\Messages\UserMessage;
-use Laravel\Ai\Providers\OpenAiProvider;
 use Laravel\Ai\Responses\Data\FinishReason;
 use Throwable;
 
@@ -32,10 +31,7 @@ final class LaravelAiProviderGateway implements ProviderGateway
             || str_contains($prompt, $key)) {
             throw new AiFailure(AiFailure::INVALID);
         }
-        $gateway = new SingleStepOpenAiGateway($this->events);
-        $sdkProvider = new OpenAiProvider($gateway, [
-            'name' => 'openai', 'driver' => 'openai', 'key' => $key, 'store' => false,
-        ], $this->events);
+        [$gateway, $sdkProvider] = (new SingleStepProviderFactory($this->events))->make($provider, $key);
 
         try {
             $response = $gateway->generateTextStep(
@@ -49,7 +45,8 @@ final class LaravelAiProviderGateway implements ProviderGateway
             // content, credentials, response headers or SDK event payloads.
             throw new AiFailure(AiFailure::PROVIDER);
         }
-        if (! $response->raw?->successful() || $response->raw->json('status') !== 'completed'
+        $statusOk = $provider === 'openai' ? $response->raw?->json('status') === 'completed' : true;
+        if (! $response->raw?->successful() || ! $statusOk
             || $response->finishReason !== FinishReason::Stop || $response->toolCalls !== []
             || $response->providerToolCalls !== [] || $response->pendingApprovals !== []
             || str_contains($response->text, $key)) {

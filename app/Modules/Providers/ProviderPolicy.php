@@ -31,7 +31,7 @@ final readonly class ProviderPolicy
 
     public function ready(): bool
     {
-        return config('mas_ai.driver') === 'ai' && $this->enabled && $this->provider === 'openai'
+        return config('mas_ai.driver') === 'ai' && $this->enabled && ProviderCatalog::isSupported((string) $this->provider)
             && $this->model !== null && $this->apiKey !== null
             && $this->requestLimit > 0 && $this->requestLimit <= self::MAX_REQUESTS
             && $this->budgetCents > 0 && $this->budgetCents <= self::MAX_CENTS
@@ -60,13 +60,13 @@ final readonly class ProviderPolicy
 
     public static function validKey(mixed $key): ?string
     {
-        return is_string($key) && preg_match('/\A[A-Za-z0-9_-]{8,512}\z/', $key) === 1 ? $key : null;
+        return is_string($key) && preg_match('/\A[A-Za-z0-9_.:-]{8,512}\z/', $key) === 1 ? $key : null;
     }
 
     public static function validModel(mixed $model, ?string $key = null): ?string
     {
         return is_string($model) && ! str_starts_with(strtolower($model), 'sk-')
             && ($key === null || ! str_contains($model, $key))
-            && preg_match('/\A[A-Za-z0-9][A-Za-z0-9._:-]{0,99}\z/', $model) === 1 ? $model : null;
+            && preg_match('/\A[A-Za-z0-9][A-Za-z0-9._:\/-]{0,99}\z/', $model) === 1 ? $model : null;
     }
 }

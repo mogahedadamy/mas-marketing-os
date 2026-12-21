@@ -31,6 +31,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::post('/settings/brand', [BrandMemoryController::class, 'update'])->name('settings.brand');
     Route::post('/settings/provider', [ProviderSettingsController::class, 'update'])->name('settings.provider');
+    Route::post('/settings/provider/models', [ProviderSettingsController::class, 'models'])->middleware('throttle:20,1')->name('settings.provider.models');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/conversations', [ConversationController::class, 'create'])->name('conversations.create');
     Route::post('/conversations/{conversation}/messages', [ConversationController::class, 'message'])

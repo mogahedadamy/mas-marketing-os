@@ -1,5 +1,17 @@
 # الحالة الحالية — MAS Marketing OS
 
+## 2026-12-21 — تعدد مزوّدي AI واكتشاف النماذج التلقائي وتحديث الواجهة (AGY / D-020)
+بناءً على طلب المالك بعد التشغيل الحي على `https://agency.hesabaty.shop`، نُفّذت حزمة D-020 كاملة ورُفعت على `codex/foundation-01` (`4ddb2f8` الخلفية واكتشاف النماذج، `09ac1de` الواجهة الحديثة والخط المدمج محليًا):
+- **تعدد مزوّدي الذكاء الاصطناعي (`4ddb2f8`):** إضافة ترحيل `2026_12_21_000009_add_provider_to_provider_settings.php` (الافتراضي `openai` لحفظ التوافق)، `ProviderCatalog` (5 مزوّدين مدمجين: `openai`, `gemini`, `anthropic`, `openrouter`, `groq`)، `ProviderModelDiscovery` مع نقطة `POST /settings/provider/models` (`throttle:20,1`) محمية بـ `GlobalKillSwitch` دون تسريب المفاتيح وبقوائم احتياطية مقترحة عند غياب المفتاح أو تعذّر الاتصال، ومصنع `SingleStepProviderFactory` لمحوّلات Laravel AI SDK دون إعادة محاولة أو إعادة توجيه. دعم صيغ المفاتيح الأوسع ومعرّفات نماذج OpenRouter التي تحتوي `/`.
+- **إعادة تصميم الواجهة العربية RTL (`09ac1de`):** دمج خط `IBM Plex Sans Arabic` محليًا عبر `@fontsource/ibm-plex-sans-arabic` (أوزان `400/500/600/700` داخل `public/build/assets/` بصفر طلبات خارجية)، نظام ألوان حديث (`#0f766e` / `#0f172a` / `#f8faf9`)، شريط علوي زجاجي، قياس قراءة مركزي (`780px`) داخل المحادثة، بطاقات رسائل ومهام واضحة، مكون `ModelPicker.tsx` بوضعي الاقتراح التلقائي والاختيار السريع، توحيد قاعدة `.settings-tabs` (4 أعمدة على سطح المكتب / عمودان على الهاتف)، وإعادة تصميم صفحة تسجيل الدخول.
+- **نتائج التحقق الفعلية:**
+  - `php -l`: **164 ملف PHP** بلا أخطاء.
+  - PHPUnit (SQLite in-memory): **140 passed (1362 assertions)، 0 failed، 3 skipped** (اختبارات MySQL الثلاثة فقط؛ تشمل `MultiProviderDiscoveryTest` بـ 6 اختبارات و38 تحققًا).
+  - `npm run typecheck` و`npm run build`: نجحا مع إصدار ملفات `ibm-plex-sans-arabic` بصيغة `woff2/woff` محليًا.
+  - اختبارات Chromium الثلاثة (`ai_ui_smoke.py`، `smoke.py` مع `assert not external_requests`، و`li02_ui_smoke.py`): نجحت جميعًا على مقاسات `1440px` و`390px` و`320px` مع **0 أخطاء** و**0px خروج أفقي**.
+- **جودة الكود (`mas-refactoring`):** `ProviderModelDiscovery.php` (283 سطرًا)، `SingleStepProviderFactory.php` (161 سطرًا)، `ProviderSettings.tsx` (221 سطرًا)، `ModelPicker.tsx` (76 سطرًا)، `ProviderCatalog.php` (96 سطرًا) — جميعها ضمن الحدود المعتمدة.
+- **الحدود:** الوضع الافتراضي في المستودع يبقى `MAS_AI_DRIVER=mock` وربط LinkedIn معطّلًا حتى يفعّله المالك صراحةً في `.env` على الخادم.
+
 ## 2026-12-21 — QA-01 والتثبيت بأمر واحد والدمج إلى `main` (AGY / D-019)
 بموافقة المالك (D-019)، أُضيف مثبّت الخادم بأمر واحد [deploy/install-vps.sh](deploy/install-vps.sh) وسكربت التحديث الآمن بالنسخ الاحتياطي التلقائي [deploy/update-vps.sh](deploy/update-vps.sh)، وطُوّر [deploy/Dockerfile.prod](deploy/Dockerfile.prod) ليشمل مرحلة `web` (Nginx 1.27 + أصول Vite متزامنة مع كل إصدار).
 - **نتائج QA-01 النهائية:** `bash -n` لسكربتات النشر، `docker compose -f deploy/compose.prod.yaml config -q`، بناء حاوية `web` واجتياز `nginx -t` ووجود `/app/public/build/manifest.json`، `composer validate --strict`، `npm run typecheck`، `npm run build`، `php -l` (163 ملفًا)، SQLite **131 passed (1324 assertions)**، MySQL 8.4.13 (**130 passed / 1336 assertions** + **7 passed / 94 assertions** لـ `OperationsAndBackupTest` والتزامن)، وجميع اختبارات Chromium الثلاثة (`1440/390/320px`).

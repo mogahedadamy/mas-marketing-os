@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 final class ProviderSetting extends Model
 {
     protected $fillable = [
-        'user_id', 'enabled', 'model', 'api_key', 'monthly_request_limit',
+        'user_id', 'enabled', 'provider', 'model', 'api_key', 'monthly_request_limit',
         'monthly_budget_cents', 'per_request_cents', 'revision',
     ];
 
