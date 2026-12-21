@@ -2,6 +2,11 @@
 
 يسجل CTO وكل مدير مخرجاته بعد انتهاء دورة أو توقف. يضاف آخر تسليم أعلى السجل. يجب أن يبقى PROJECT_STATE.md متوافقًا معه.
 
+## 2026-12-21 — تعدد مزوّدي AI واكتشاف النماذج التلقائي وإعادة تصميم الواجهة — AGY (D-020)
+- الرفع الفوري على `codex/foundation-01`: `4ddb2f8` (`ProviderCatalog`, `ProviderModelDiscovery`, `SingleStepProviderFactory`, ترحيل `000009`, `POST /settings/provider/models`, `MultiProviderDiscoveryTest`)، ثم `09ac1de` (إعادة تصميم RTL كاملة مع `@fontsource/ibm-plex-sans-arabic` مدمج محليًا، `ModelPicker.tsx`, تحديث `ProviderSettings.tsx` و7 ملفات CSS).
+- التحقق: `php -l` (**164 ملف PHP**)، PHPUnit SQLite (**140 passed / 1362 assertions / 3 MySQL skipped / 0 failed**)، `npm run typecheck`، `npm run build`، واختبارات Chromium الثلاثة (`ai_ui_smoke.py`, `smoke.py` بصفر طلبات خارجية، `li02_ui_smoke.py`) على `1440/390/320px` دون أخطاء أو خروج أفقي.
+- التحديث على الخادم الحي (`agency.hesabaty.shop`): `sudo bash /opt/mas-marketing-os/deploy/update-vps.sh`. ولتفعيل التشغيل الحي لأي مفتاح مزوّد يُضبط `MAS_AI_DRIVER=ai` في `/opt/mas-marketing-os/.env` وتُعاد خدمات `app worker scheduler`.
+
 ## 2026-12-21 — QA-01 والتثبيت بأمر واحد والدمج إلى `main` — AGY (D-019)
 - أُضيف `deploy/install-vps.sh` و`deploy/update-vps.sh` ومرحلة `web` في `deploy/Dockerfile.prod` مع `MAS_HTTP_BIND` في `deploy/compose.prod.yaml`.
 - التحقق: `bash -n`، `compose.prod.yaml config -q`، بناء حاوية `web` + `nginx -t` + تحقق `manifest.json`، `composer validate --strict`، `npm run typecheck`/`build`، `php -l` (163 ملفًا)، SQLite **131 passed (1324 assertions)**، مع إثباتات MySQL 8.4.13 وChromium السابقة.
