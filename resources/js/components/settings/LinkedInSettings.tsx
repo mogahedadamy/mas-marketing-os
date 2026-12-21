@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import type { CapabilityStatus, LinkedInCapabilitiesMatrix } from '../../types/publishing';
 
 export interface LinkedInStatus {
     configured: boolean;
@@ -6,7 +7,15 @@ export interface LinkedInStatus {
     expired: boolean;
     name: string | null;
     expires_at: string | null;
+    capabilities?: LinkedInCapabilitiesMatrix;
 }
+
+const CAPABILITY_BADGES: Record<CapabilityStatus, { label: string; tone: string }> = {
+    supported: { label: 'متاح', tone: 'success' },
+    needs_permission: { label: 'يحتاج إذنًا', tone: 'warning' },
+    manual_only: { label: 'يدوي فقط', tone: 'muted' },
+    blocked: { label: 'محظور', tone: 'error' },
+};
 
 export function LinkedInSettings({ account }: { account?: LinkedInStatus }) {
     const form = useForm({});
@@ -29,6 +38,27 @@ export function LinkedInSettings({ account }: { account?: LinkedInStatus }) {
                     onClick={() => form.post('/linkedin/connect')}>{account.expired ? 'تجديد الربط' : 'متابعة إلى LinkedIn'}</button>}
             {saved && <button type="button" className="button" disabled={form.processing} onClick={unlink}>حذف الربط المحلي</button>}
             {error && <p role="alert" className="form-error">{error}</p>}
+
+            {account?.capabilities && (
+                <div className="capability-list" aria-label="مصفوفة صلاحيات LinkedIn">
+                    <strong>مصفوفة صلاحيات LinkedIn (مراجعة <bdi>{account.capabilities.reviewed_at}</bdi>)</strong>
+                    {account.capabilities.items.map((item) => {
+                        const badge = CAPABILITY_BADGES[item.status] ?? { label: item.status, tone: 'muted' };
+                        return (
+                            <div className="capability-row" key={item.key}>
+                                <div className="draft-top">
+                                    <strong>{item.label}</strong>
+                                    <span className={`state-pill ${badge.tone}`}>{badge.label}</span>
+                                </div>
+                                <p>{item.note}</p>
+                                {item.required_scopes.length > 0 && (
+                                    <small className="capability-scopes">النطاقات: <bdi>{item.required_scopes.join(', ')}</bdi></small>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
         </section>
     );
 }

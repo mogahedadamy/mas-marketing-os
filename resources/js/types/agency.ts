@@ -45,12 +45,22 @@ export interface AgencyTask extends AIProvenance {
     skill_version: string;
 }
 
+import type { AnalyticsSummary, AuditLogEntry, DraftVersionItem, PublicationRecord, SafetyStatus } from './publishing';
+
 export interface Draft extends AIProvenance {
     id: number;
     run_id: number;
     revision: number;
     content: string;
     status: string;
+    destination_platform?: string;
+    destination_account_key?: string;
+    destination_account_label?: string;
+    execution_mode?: 'mock' | 'linkedin_api' | 'manual';
+    scheduled_for?: string | null;
+    schedule_timezone?: string;
+    approval_hash_prefix?: string | null;
+    versions?: DraftVersionItem[];
     created_at: string;
 }
 
@@ -74,4 +84,8 @@ export interface DashboardProps extends SharedPageProps {
     brand?: BrandProfile;
     linkedin?: import('../components/settings/LinkedInSettings').LinkedInStatus;
     providerSettings?: ProviderSettings;
+    safety?: SafetyStatus;
+    publications?: PublicationRecord[];
+    analytics?: AnalyticsSummary;
+    auditLogs?: AuditLogEntry[];
 }

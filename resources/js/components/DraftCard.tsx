@@ -1,24 +1,62 @@
 import { useForm } from '@inertiajs/react';
-import { Check, ClipboardCheck, FileText, Send, X } from 'lucide-react';
+import { CalendarClock, Check, ClipboardCheck, Copy, Edit3, FileText, Send, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { Draft } from '../types/agency';
+import { DraftEditorForm } from './DraftEditorForm';
 import { ResultProvenance } from './ExecutionMode';
 
 const draftStatuses: Record<string, { label: string; tone: string }> = {
     pending: { label: 'بانتظار الموافقة', tone: 'warning' },
     approved: { label: 'تمت الموافقة', tone: 'success' },
+    scheduled: { label: 'مجدولة للتنفيذ', tone: 'warning' },
     rejected: { label: 'مرفوضة', tone: 'muted' },
-    publishing: { label: 'جارٍ تنفيذ المحاكاة', tone: 'progress' },
+    publishing: { label: 'جارٍ التنفيذ', tone: 'progress' },
     mock_published: { label: 'اكتملت المحاكاة', tone: 'success' },
-    publish_failed: { label: 'تعذرت المحاكاة', tone: 'error' },
+    published: { label: 'منشورة رسميًا', tone: 'success' },
+    publish_failed: { label: 'تعذر التنفيذ', tone: 'error' },
 };
 
-export function DraftCard({ draft }: { draft: Draft }) {
+const modeLabels: Record<string, string> = {
+    mock: 'محاكاة محلية فقط',
+    linkedin_api: 'LinkedIn API رسمي',
+    manual: 'نسخ ونشر يدوي',
+};
+
+export function DraftCard({
+    draft,
+    defaultTimezone = 'UTC',
+    canExternalPublish = false,
+}: {
+    draft: Draft;
+    defaultTimezone?: string;
+    canExternalPublish?: boolean;
+}) {
+    const [editing, setEditing] = useState(false);
+    const [copied, setCopied] = useState(false);
     const form = useForm({ revision: draft.revision });
+
+    useEffect(() => {
+        form.setData('revision', draft.revision);
+    }, [draft.revision]);
+
     const actionErrors = form.errors as Record<string, string | undefined>;
     const status = draftStatuses[draft.status] ?? { label: draft.status, tone: 'muted' };
-    const perform = (action: 'approve' | 'reject' | 'mock-publish') => {
+    const mode = draft.execution_mode ?? 'mock';
+    const targetLabel = draft.destination_account_label ?? 'LinkedIn · نشر تجريبي فقط';
+    const perform = (action: 'approve' | 'reject' | 'mock-publish' | 'schedule' | 'manual-copy') => {
         if (!form.processing) form.post(`/drafts/${draft.id}/${action}`, { preserveScroll: true });
     };
+
+    const copyManually = () => {
+        if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(draft.content).catch(() => {});
+        }
+        setCopied(true);
+        perform('manual-copy');
+    };
+
+    const showScheduleAction = draft.status === 'approved' && (Boolean(draft.scheduled_for) || mode === 'linkedin_api');
+    const showLegacyMockAction = draft.status === 'approved' && !draft.scheduled_for && mode === 'mock';
 
     return (
         <article className="draft-card" aria-label={draft.ai_mode === 'ai' ? 'مسودة منشور بالذكاء الاصطناعي' : 'مسودة منشور تجريبي'}>
@@ -29,20 +67,61 @@ export function DraftCard({ draft }: { draft: Draft }) {
             <ResultProvenance result={draft} />
             {draft.run_id && <p className="draft-run">الطلب <bdi>#{draft.run_id}</bdi></p>}
             <p className="draft-copy" dir="auto">{draft.content}</p>
-            <div className="draft-target"><span className="platform-mark" aria-hidden="true">in</span><span>LinkedIn · نشر تجريبي فقط</span></div>
-            {draft.status === 'pending' && (
-                <div className="draft-actions">
-                    <button type="button" className="button primary small" onClick={() => perform('approve')} disabled={form.processing}><Check size={16} /> موافقة</button>
-                    <button type="button" className="button outline small" onClick={() => perform('reject')} disabled={form.processing}><X size={16} /> رفض</button>
-                </div>
+            <div className="draft-target">
+                <span className="platform-mark" aria-hidden="true">in</span>
+                <span>{targetLabel} · {modeLabels[mode] ?? mode}</span>
+            </div>
+            <div className="draft-meta-list">
+                {draft.scheduled_for && (
+                    <span>الموعد المحدد ({draft.schedule_timezone ?? defaultTimezone}): <bdi>{draft.scheduled_for}</bdi> (UTC)</span>
+                )}
+                {draft.approval_hash_prefix && (
+                    <span>بصمة الموافقة: <bdi>{draft.approval_hash_prefix}</bdi></span>
+                )}
+            </div>
+
+            {editing ? (
+                <DraftEditorForm
+                    draft={draft}
+                    defaultTimezone={defaultTimezone}
+                    canExternalPublish={canExternalPublish}
+                    onClose={() => setEditing(false)}
+                />
+            ) : (
+                <>
+                    {draft.status === 'pending' && (
+                        <div className="draft-actions">
+                            <button type="button" className="button primary small" onClick={() => perform('approve')} disabled={form.processing}><Check size={16} /> موافقة</button>
+                            <button type="button" className="button outline small" onClick={() => perform('reject')} disabled={form.processing}><X size={16} /> رفض</button>
+                        </div>
+                    )}
+                    {showLegacyMockAction && (
+                        <button type="button" className="button primary mock-publish" disabled={form.processing} onClick={() => perform('mock-publish')}><Send size={16} /> تنفيذ نشر تجريبي</button>
+                    )}
+                    {showScheduleAction && (
+                        <button type="button" className="button primary mock-publish" disabled={form.processing} onClick={() => perform('schedule')}>
+                            <CalendarClock size={16} /> {draft.scheduled_for ? 'تأكيد الجدولة للنسخة المعتمدة' : 'إدراج للتنفيذ الرسمي'}
+                        </button>
+                    )}
+                    <div className="draft-secondary-actions">
+                        {draft.status !== 'publishing' && draft.status !== 'published' && (
+                            <button type="button" className="button outline small" onClick={() => setEditing(true)} disabled={form.processing}>
+                                <Edit3 size={14} /> تعديل / جدولة
+                            </button>
+                        )}
+                        <button type="button" className="button outline small" onClick={copyManually} disabled={form.processing}>
+                            <Copy size={14} /> {copied ? 'تم النسخ (يدوي)' : 'نسخ للنشر اليدوي'}
+                        </button>
+                    </div>
+                </>
             )}
-            {draft.status === 'approved' && (
-                <button type="button" className="button primary mock-publish" disabled={form.processing} onClick={() => perform('mock-publish')}><Send size={16} /> تنفيذ نشر تجريبي</button>
-            )}
+
             {actionErrors.draft && <p className="form-error" role="alert">{actionErrors.draft}</p>}
             {actionErrors.revision && <p className="form-error" role="alert">{actionErrors.revision}</p>}
-            {draft.status === 'publish_failed' && <p className="form-error" role="alert">تعذرت محاكاة النشر. اطلب من مسؤول التشغيل استعادة المهمة. لم يحدث نشر خارجي.</p>}
+            {actionErrors.scheduled_for && <p className="form-error" role="alert">{actionErrors.scheduled_for}</p>}
+            {draft.status === 'publish_failed' && <p className="form-error" role="alert">تعذر التنفيذ أو أُوقف. راجع سجل النشر أو استخدم النسخ اليدوي.</p>}
             {draft.status === 'mock_published' && <p className="draft-complete"><ClipboardCheck size={16} /> تمت المحاكاة دون نشر خارجي.</p>}
+            {draft.status === 'published' && <p className="draft-complete"><ClipboardCheck size={16} /> تم النشر عبر LinkedIn الرسمي (راجع معرّف المنشور في السجل).</p>}
         </article>
     );
 }
