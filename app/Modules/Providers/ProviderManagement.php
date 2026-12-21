@@ -17,19 +17,22 @@ final class ProviderManagement
         $setting = $ownerId === null ? null : ProviderSetting::query()->where('user_id', $ownerId)->when($locked, fn ($query) => $query->lockForUpdate())->first();
         if ($setting !== null) {
             $key = $this->readKey($setting);
+            $provider = $setting->provider ?: 'openai';
 
             return new ProviderPolicy(
-                $ownerId, 'owner', $setting->enabled, 'openai', ProviderPolicy::validModel($setting->model, $key), $key,
+                $ownerId, 'owner', $setting->enabled, ProviderCatalog::isSupported($provider) ? $provider : null,
+                ProviderPolicy::validModel($setting->model, $key), $key,
                 $setting->monthly_request_limit, $setting->monthly_budget_cents, $setting->per_request_cents, $setting->revision,
             );
         }
 
         $legacy = config('mas_ai.legacy_enabled') === true;
+        $legacyProvider = config('mas_ai.provider');
         $key = $legacy ? ProviderPolicy::validKey(config('mas_ai.openai_key')) : null;
 
         return new ProviderPolicy(
             $ownerId, $legacy ? 'legacy' : 'none', $legacy,
-            $legacy && config('mas_ai.provider') === 'openai' ? 'openai' : null,
+            $legacy && is_string($legacyProvider) && ProviderCatalog::isSupported($legacyProvider) ? $legacyProvider : null,
             $legacy ? ProviderPolicy::validModel(config('mas_ai.model'), $key) : null,
             $key, $legacy ? (int) config('mas_ai.legacy_monthly_request_limit') : 0,
             $legacy ? (int) config('mas_ai.legacy_monthly_budget_cents') : 0,
@@ -40,10 +43,13 @@ final class ProviderManagement
     public function view(int $ownerId): array
     {
         $policy = $this->policy($ownerId);
+        $provider = $policy->provider ?? 'openai';
 
         return [
             'enabled' => $policy->enabled, 'has_key' => $policy->key() !== null,
-            'model' => $policy->model, 'provider' => 'openai',
+            'model' => $policy->model, 'provider' => $provider,
+            'providers' => ProviderCatalog::all(),
+            'fallback_models' => ProviderCatalog::fallbackModels($provider),
             'monthly_request_limit' => $policy->requestLimit, 'monthly_budget_cents' => $policy->budgetCents,
             'per_request_cents' => $policy->perRequestCents,
             'server_allows_live' => config('mas_ai.driver') === 'ai',
@@ -61,7 +67,17 @@ final class ProviderManagement
             if ((int) $data['expected_revision'] !== (int) $setting->revision) {
                 throw ValidationException::withMessages(['expected_revision' => 'تغيّرت إعدادات المزود. حدّث الصفحة قبل الحفظ.']);
             }
+            $previousProvider = $setting->exists ? ($setting->provider ?: 'openai') : null;
+            $provider = isset($data['provider']) && $data['provider'] !== ''
+                ? (string) $data['provider']
+                : ($previousProvider ?? 'openai');
+            if (! ProviderCatalog::isSupported($provider)) {
+                throw ValidationException::withMessages(['provider' => 'مزوّد الذكاء الاصطناعي غير مدعوم.']);
+            }
             $key = $setting->exists ? $this->readKey($setting) : null;
+            if ($previousProvider !== null && $previousProvider !== $provider && $data['key_action'] === 'keep' && $key !== null) {
+                throw ValidationException::withMessages(['api_key' => 'عند تغيير نوع المزوّد، اختر استبدال المفتاح بمفتاح المزوّد الجديد أو حذف المفتاح القديم.']);
+            }
             if ($data['key_action'] === 'replace') {
                 $key = ProviderPolicy::validKey($data['api_key'] ?? null);
                 if ($key === null) {
@@ -81,7 +97,7 @@ final class ProviderManagement
                 throw ValidationException::withMessages(['enabled' => 'يلزم مفتاح ونموذج وحدود تكلفة وطلبات موجبة قبل التفعيل.']);
             }
             $setting->fill([
-                'enabled' => $enabled, 'model' => $model,
+                'enabled' => $enabled, 'provider' => $provider, 'model' => $model,
                 'monthly_request_limit' => $data['monthly_request_limit'],
                 'monthly_budget_cents' => $data['monthly_budget_cents'],
                 'per_request_cents' => $data['per_request_cents'],
