@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { CalendarClock, Check, ClipboardCheck, Copy, Edit3, FileText, Send, X } from 'lucide-react';
+import { CalendarClock, Check, ClipboardCheck, Copy, Edit3, FileText, Send, Sparkles, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Draft } from '../types/agency';
 import { DraftEditorForm } from './DraftEditorForm';
@@ -22,6 +22,13 @@ const modeLabels: Record<string, string> = {
     manual: 'نسخ ونشر يدوي',
 };
 
+const platformMarks: Record<string, string> = {
+    linkedin: 'in',
+    x: 'X',
+    instagram: 'IG',
+    facebook: 'fb',
+};
+
 export function DraftCard({
     draft,
     defaultTimezone = 'UTC',
@@ -34,6 +41,7 @@ export function DraftCard({
     const [editing, setEditing] = useState(false);
     const [copied, setCopied] = useState(false);
     const form = useForm({ revision: draft.revision });
+    const briefForm = useForm({ format: 'carousel' });
 
     useEffect(() => {
         form.setData('revision', draft.revision);
@@ -42,6 +50,7 @@ export function DraftCard({
     const actionErrors = form.errors as Record<string, string | undefined>;
     const status = draftStatuses[draft.status] ?? { label: draft.status, tone: 'muted' };
     const mode = draft.execution_mode ?? 'mock';
+    const platform = draft.destination_platform ?? 'linkedin';
     const targetLabel = draft.destination_account_label ?? 'LinkedIn · نشر تجريبي فقط';
     const perform = (action: 'approve' | 'reject' | 'mock-publish' | 'schedule' | 'manual-copy') => {
         if (!form.processing) form.post(`/drafts/${draft.id}/${action}`, { preserveScroll: true });
@@ -68,7 +77,7 @@ export function DraftCard({
             {draft.run_id && <p className="draft-run">الطلب <bdi>#{draft.run_id}</bdi></p>}
             <p className="draft-copy" dir="auto">{draft.content}</p>
             <div className="draft-target">
-                <span className="platform-mark" aria-hidden="true">in</span>
+                <span className="platform-mark" aria-hidden="true">{platformMarks[platform] ?? 'in'}</span>
                 <span>{targetLabel} · {modeLabels[mode] ?? mode}</span>
             </div>
             <div className="draft-meta-list">
@@ -79,6 +88,24 @@ export function DraftCard({
                     <span>بصمة الموافقة: <bdi>{draft.approval_hash_prefix}</bdi></span>
                 )}
             </div>
+
+            {draft.creative_brief && (
+                <div className="creative-brief-box">
+                    <div className="draft-top">
+                        <strong>موجز بصري ({draft.creative_brief.format})</strong>
+                        <span className="state-pill success">محلي</span>
+                    </div>
+                    <p>{draft.creative_brief.headline}</p>
+                    <small>{draft.creative_brief.visual_direction}</small>
+                    {draft.creative_brief.slides && draft.creative_brief.slides.length > 0 && (
+                        <ol className="brief-slides">
+                            {draft.creative_brief.slides.map((s) => (
+                                <li key={s.index}><strong>{s.title}:</strong> {s.body}</li>
+                            ))}
+                        </ol>
+                    )}
+                </div>
+            )}
 
             {editing ? (
                 <DraftEditorForm
@@ -111,6 +138,14 @@ export function DraftCard({
                         )}
                         <button type="button" className="button outline small" onClick={copyManually} disabled={form.processing}>
                             <Copy size={14} /> {copied ? 'تم النسخ (يدوي)' : 'نسخ للنشر اليدوي'}
+                        </button>
+                        <button
+                            type="button"
+                            className="button outline small"
+                            disabled={briefForm.processing}
+                            onClick={() => briefForm.post(`/drafts/${draft.id}/creative-brief`, { preserveScroll: true })}
+                        >
+                            <Sparkles size={14} /> موجز بصري
                         </button>
                     </div>
                 </>

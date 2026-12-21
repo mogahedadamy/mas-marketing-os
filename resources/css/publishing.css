@@ -50,3 +50,12 @@
 @media (max-width: 520px) {
     .analytics-grid, .readiness-stats { grid-template-columns: 1fr; }
 }
+.creative-brief-box { display: flex; flex-direction: column; gap: 6px; padding: 10px 11px; margin: 8px 0; border-radius: 10px; background: var(--primary-soft); border: 1px solid #bbf7d0; font-size: 12px; color: #1e293b; overflow-wrap: anywhere; }
+.creative-brief-box small { color: var(--muted); line-height: 1.55; }
+.brief-slides { margin: 4px 0 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; line-height: 1.55; }
+.multi-brand-section { display: flex; flex-direction: column; gap: 10px; }
+.multi-brand-row { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.multi-brand-row small { color: var(--muted); font-size: 11px; line-height: 1.45; }
+.compact-form { gap: 11px; }
+.brand-select-sidebar { margin-bottom: 8px; }
+.brand-select-sidebar select { width: 100%; min-height: 36px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); padding: 5px 10px; font-size: 12.5px; }

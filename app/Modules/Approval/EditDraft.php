@@ -7,6 +7,7 @@ use App\Models\DraftVersion;
 use App\Models\Publication;
 use App\Modules\Audit\AuditLogService;
 use App\Modules\LinkedIn\LinkedInConnection;
+use App\Modules\Platforms\PlatformRegistry;
 use App\Modules\Publishing\ScheduleParser;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,7 @@ final class EditDraft
         private readonly DraftRevision $revisions,
         private readonly ScheduleParser $schedules,
         private readonly LinkedInConnection $linkedin,
+        private readonly PlatformRegistry $platforms,
         private readonly AuditLogService $audit,
     ) {}
 
@@ -33,21 +35,32 @@ final class EditDraft
                 throw ValidationException::withMessages(['draft' => 'لا يمكن تعديل المسودة أثناء تنفيذ إرسال جارٍ حاليًا.']);
             }
 
+            $platform = (string) ($input['destination_platform'] ?? $draft->destination_platform ?? 'linkedin');
+            if (! $this->platforms->isSupported($platform)) {
+                throw ValidationException::withMessages(['destination_platform' => 'المنصة غير مدعومة.']);
+            }
+            $adapter = $this->platforms->get($platform);
+
             $content = trim((string) ($input['content'] ?? ''));
-            if ($content === '' || mb_strlen($content) > 3000) {
-                throw ValidationException::withMessages(['content' => 'نص المسودة مطلوب ويجب ألا يتجاوز 3000 حرف.']);
+            $maxChars = $adapter->maxCharacters();
+            if ($content === '' || mb_strlen($content) > $maxChars) {
+                throw ValidationException::withMessages(['content' => "نص المسودة مطلوب ويجب ألا يتجاوز {$maxChars} حرفًا لمنصة {$adapter->label()}."]);
             }
 
             $mode = (string) ($input['execution_mode'] ?? $draft->execution_mode ?? 'mock');
             if (! in_array($mode, ['mock', 'linkedin_api', 'manual'], true)) {
                 throw ValidationException::withMessages(['execution_mode' => 'وضع التنفيذ غير صالح.']);
             }
+            if ($mode === 'linkedin_api' && $platform !== 'linkedin') {
+                throw ValidationException::withMessages(['execution_mode' => 'النشر الرسمي المباشر متاح حاليًا لـ LinkedIn فقط؛ اختر النسخ اليدوي أو المحاكاة لهذه المنصة.']);
+            }
 
             $timezone = $this->schedules->validateTimezone((string) ($input['schedule_timezone'] ?? $draft->schedule_timezone ?? 'UTC'));
             $scheduledUtc = $this->schedules->parseFutureUtc($input['scheduled_for'] ?? null, $timezone);
-            [$accountKey, $accountLabel] = $this->resolveDestination($ownerId, $mode, $input['destination_account_key'] ?? null);
+            [$accountKey, $accountLabel] = $this->resolveDestination($ownerId, $platform, $mode, $input['destination_account_key'] ?? null);
 
             $changed = $content !== $draft->content
+                || $platform !== ($draft->destination_platform ?: 'linkedin')
                 || $mode !== ($draft->execution_mode ?: 'mock')
                 || $accountKey !== ($draft->destination_account_key ?: 'mock:linkedin')
                 || $timezone !== ($draft->schedule_timezone ?: 'UTC')
@@ -66,7 +79,7 @@ final class EditDraft
                 'content' => $content,
                 'revision' => $nextRevision,
                 'status' => 'pending',
-                'destination_platform' => 'linkedin',
+                'destination_platform' => $platform,
                 'destination_account_key' => $accountKey,
                 'destination_account_label' => $accountLabel,
                 'execution_mode' => $mode,
@@ -91,6 +104,7 @@ final class EditDraft
                 $draft->id,
                 [
                     'revision' => $nextRevision,
+                    'platform' => $platform,
                     'destination' => $accountKey,
                     'execution_mode' => $mode,
                     'scheduled_for' => $scheduledUtc?->toISOString(),
@@ -102,13 +116,14 @@ final class EditDraft
         }, 3);
     }
 
-    private function resolveDestination(int $ownerId, string $mode, ?string $requestedKey): array
+    private function resolveDestination(int $ownerId, string $platform, string $mode, ?string $requestedKey): array
     {
+        $label = $this->platforms->get($platform)->label();
         if ($mode === 'mock') {
-            return ['mock:linkedin', 'LinkedIn · محاكاة محلية'];
+            return ["mock:{$platform}", "{$label} · محاكاة محلية"];
         }
         if ($mode === 'manual') {
-            return ['manual:linkedin', 'LinkedIn · نسخ ونشر يدوي'];
+            return ["manual:{$platform}", "{$label} · نسخ ونشر يدوي"];
         }
 
         $view = $this->linkedin->view($ownerId);

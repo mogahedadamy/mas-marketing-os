@@ -2,9 +2,11 @@ import { Link, useForm } from '@inertiajs/react';
 import { LogOut, MessageSquare, Plus, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import type { ConversationSummary, SharedPageProps } from '../types/agency';
+import type { BrandItem } from '../types/expansion';
 
 interface SidebarProps {
     conversations: ConversationSummary[];
+    brands?: BrandItem[];
     activeId?: number;
     user: NonNullable<SharedPageProps['auth']>['user'];
     open: boolean;
@@ -12,8 +14,8 @@ interface SidebarProps {
     onOpeningChange: (opening: boolean) => void;
 }
 
-export function Sidebar({ conversations, activeId, user, open, onClose, onOpeningChange }: SidebarProps) {
-    const create = useForm({ title: '' });
+export function Sidebar({ conversations, brands = [], activeId, user, open, onClose, onOpeningChange }: SidebarProps) {
+    const create = useForm<{ title: string; brand_id: string }>({ title: '', brand_id: '' });
     const logout = useForm({});
     const newConversation = () => create.post('/conversations', {
         onStart: () => onOpeningChange(true),
@@ -29,6 +31,21 @@ export function Sidebar({ conversations, activeId, user, open, onClose, onOpenin
                     <BrandMark />
                     <button className="icon-button sidebar-close" onClick={onClose} aria-label="إغلاق القائمة"><X size={21} /></button>
                 </div>
+                {brands.length > 0 && (
+                    <div className="brand-select-sidebar">
+                        <label htmlFor="new-chat-brand" className="sr-only">العلامة للمحادثة الجديدة</label>
+                        <select
+                            id="new-chat-brand"
+                            value={create.data.brand_id}
+                            onChange={(e) => create.setData('brand_id', e.target.value)}
+                        >
+                            <option value="">العلامة الرئيسية</option>
+                            {brands.map((brand) => (
+                                <option key={brand.id} value={String(brand.id)}>{brand.name}</option>
+                            ))}
+                        </select>
+                    </div>
+                )}
                 <button className="button primary new-chat" type="button" onClick={newConversation} disabled={create.processing}>
                     <Plus size={19} /> {create.processing ? 'جاري الإنشاء...' : 'محادثة جديدة'}
                 </button>

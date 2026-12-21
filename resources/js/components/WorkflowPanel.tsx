@@ -1,6 +1,8 @@
 import { ClipboardList, FileText } from 'lucide-react';
 import type { Conversation } from '../types/agency';
+import type { CommunityItem, DepartmentItem } from '../types/expansion';
 import type { AnalyticsSummary, AuditLogEntry, PublicationRecord, SafetyStatus } from '../types/publishing';
+import { AgencyWorkbenchPanel } from './AgencyWorkbenchPanel';
 import { AnalyticsPanel } from './AnalyticsPanel';
 import { AuditLogPanel } from './AuditLogPanel';
 import { CalendarPanel } from './CalendarPanel';
@@ -13,6 +15,8 @@ interface WorkflowPanelProps {
     publications?: PublicationRecord[];
     analytics?: AnalyticsSummary;
     auditLogs?: AuditLogEntry[];
+    departments?: DepartmentItem[];
+    communityItems?: CommunityItem[];
     safety?: SafetyStatus;
     canExternalPublish?: boolean;
 }
@@ -22,6 +26,8 @@ export function WorkflowPanel({
     publications = [],
     analytics,
     auditLogs = [],
+    departments = [],
+    communityItems = [],
     safety,
     canExternalPublish = false,
 }: WorkflowPanelProps) {
@@ -57,6 +63,7 @@ export function WorkflowPanel({
             <PublishingHistory publications={publications} defaultTimezone={timezone} />
             <AnalyticsPanel analytics={analytics} />
             <AuditLogPanel logs={auditLogs} />
+            <AgencyWorkbenchPanel departments={departments} communityItems={communityItems} />
         </aside>
     );
 }

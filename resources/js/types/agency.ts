@@ -1,3 +1,4 @@
+import type { BrandItem, CommunityItem, CreativeBrief, DepartmentItem, PlatformAccountItem, PlatformOverview } from './expansion';
 import type { BrandProfile, ProviderSettings } from './settings';
 
 export type RequestIntent = 'auto' | 'dialogue' | 'content' | 'strategy' | 'status' | 'advice';
@@ -6,6 +7,8 @@ export type ResolvedIntent = Exclude<RequestIntent, 'auto'> | 'clarify' | 'unsup
 export interface ConversationSummary {
     id: number;
     title: string;
+    brand_id?: number | null;
+    brand_name?: string | null;
 }
 
 export interface ChatMessage {
@@ -60,6 +63,7 @@ export interface Draft extends AIProvenance {
     scheduled_for?: string | null;
     schedule_timezone?: string;
     approval_hash_prefix?: string | null;
+    creative_brief?: CreativeBrief | null;
     versions?: DraftVersionItem[];
     created_at: string;
 }
@@ -82,6 +86,11 @@ export interface DashboardProps extends SharedPageProps {
     mode: AIMode;
     ai: AIConfiguration;
     brand?: BrandProfile;
+    brands?: BrandItem[];
+    platforms?: PlatformOverview[];
+    platformAccounts?: PlatformAccountItem[];
+    departments?: DepartmentItem[];
+    communityItems?: CommunityItem[];
     linkedin?: import('../components/settings/LinkedInSettings').LinkedInStatus;
     providerSettings?: ProviderSettings;
     safety?: SafetyStatus;

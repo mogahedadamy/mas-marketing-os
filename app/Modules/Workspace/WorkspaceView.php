@@ -3,6 +3,9 @@
 namespace App\Modules\Workspace;
 
 use App\Models\Conversation;
+use App\Modules\Agency\CommunityTriageService;
+use App\Modules\Agency\CreativeBriefService;
+use App\Modules\Agency\DepartmentCatalog;
 use App\Modules\LinkedIn\LinkedInConnection;
 use App\Modules\Memory\ConversationMemory;
 use App\Models\Draft;
@@ -11,8 +14,11 @@ use App\Models\PipelineRun;
 use App\Modules\AI\AiConfiguration;
 use App\Modules\Analytics\PostAnalyticsService;
 use App\Modules\Audit\AuditLogService;
+use App\Modules\BrandMemory\BrandCatalog;
 use App\Modules\BrandMemory\BrandMemory;
 use App\Modules\Operations\SystemReadiness;
+use App\Modules\Platforms\PlatformAccountService;
+use App\Modules\Platforms\PlatformRegistry;
 use App\Modules\Providers\ProviderManagement;
 use App\Modules\Publishing\PublicationHistory;
 use App\Modules\Safety\GlobalKillSwitch;
@@ -25,9 +31,13 @@ final class WorkspaceView
     public function __construct(
         private readonly AiConfiguration $configuration,
         private readonly BrandMemory $brand,
+        private readonly BrandCatalog $brands,
         private readonly ConversationMemory $memory,
         private readonly ProviderManagement $providers,
         private readonly LinkedInConnection $linkedin,
+        private readonly PlatformRegistry $platforms,
+        private readonly PlatformAccountService $platformAccounts,
+        private readonly CommunityTriageService $community,
         private readonly GlobalKillSwitch $killSwitch,
         private readonly AuditLogService $audit,
         private readonly PublicationHistory $publications,
@@ -37,19 +47,29 @@ final class WorkspaceView
 
     public function dashboard(User $owner, ?int $conversationId): array
     {
-        $conversations = $owner->conversations()
-            ->latest('updated_at')->latest('id')->limit(50)->get(['id', 'title']);
+        $conversations = $owner->conversations()->with('brand:id,name,slug')
+            ->latest('updated_at')->latest('id')->limit(50)->get(['id', 'title', 'brand_id']);
 
         $active = $conversationId === null
-            ? $owner->conversations()->latest('updated_at')->latest('id')->first()
-            : $owner->conversations()->findOrFail($conversationId);
+            ? $owner->conversations()->with('brand:id,name,slug')->latest('updated_at')->latest('id')->first()
+            : $owner->conversations()->with('brand:id,name,slug')->findOrFail($conversationId);
 
         return [
-            'conversations' => $conversations->toArray(),
+            'conversations' => $conversations->map(fn (Conversation $c): array => [
+                'id' => $c->id,
+                'title' => $c->title,
+                'brand_id' => $c->brand_id,
+                'brand_name' => $c->brand?->name,
+            ])->all(),
             'activeConversation' => $active ? $this->conversation($active) : null,
             'mode' => $this->configuration->mode($owner->id),
             'ai' => $this->configuration->publicStatus($owner->id),
             'brand' => $this->brand->view($owner),
+            'brands' => $this->brands->list($owner),
+            'platforms' => $this->platforms->overview($owner->id),
+            'platformAccounts' => $this->platformAccounts->list($owner->id),
+            'departments' => DepartmentCatalog::all(),
+            'communityItems' => $this->community->recent($owner->id, 15),
             'providerSettings' => $this->providers->view($owner->id),
             'linkedin' => $this->linkedin->view($owner->id),
             'safety' => $this->killSwitch->view($owner->id),
@@ -64,10 +84,12 @@ final class WorkspaceView
     {
         $messages = $conversation->messages()->latest('id')->limit(100)->get();
         $tasks = $conversation->tasks()->with('run')->latest('tasks.id')->limit(100)->get();
-        $drafts = $conversation->drafts()->with(['run', 'versions'])->latest('drafts.id')->limit(30)->get();
+        $drafts = $conversation->drafts()->with(['run', 'versions', 'creativeBrief'])->latest('drafts.id')->limit(30)->get();
 
         return [
             'id' => $conversation->id,
+            'brand_id' => $conversation->brand_id,
+            'brand_name' => $conversation->brand?->name,
             'private_note' => $this->memory->read($conversation),
             'title' => $conversation->title,
             'messages' => $messages->reverse()->values()->map(fn (Message $message) => [
@@ -105,6 +127,7 @@ final class WorkspaceView
                 'scheduled_for' => $draft->scheduled_for?->utc()->toISOString(),
                 'schedule_timezone' => $draft->schedule_timezone ?: 'UTC',
                 'approval_hash_prefix' => is_string($draft->approval_hash) ? substr($draft->approval_hash, 0, 12) : null,
+                'creative_brief' => $draft->creativeBrief ? CreativeBriefService::formatView($draft->creativeBrief) : null,
                 'versions' => $draft->versions->take(5)->map(fn (DraftVersion $v): array => [
                     'revision' => $v->revision,
                     'content_hash_prefix' => substr($v->content_hash, 0, 12),

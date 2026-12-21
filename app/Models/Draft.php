@@ -45,4 +45,9 @@ class Draft extends Model
     {
         return $this->hasMany(DraftVersion::class)->orderByDesc('revision');
     }
+
+    public function creativeBrief(): HasOne
+    {
+        return $this->hasOne(CreativeBrief::class);
+    }
 }

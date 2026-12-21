@@ -52,25 +52,32 @@ final class BrandMemory
     }
 
     /** Capture in the submission transaction; never resolve newer text for a pending run. */
-    public function snapshot(int $ownerId, string $mode, ?int $expectedRevision = null): ?array
+    public function snapshot(int $ownerId, string $mode, ?int $expectedRevision = null, ?int $brandId = null): ?array
     {
-        $profile = $this->owned($ownerId);
+        $profile = $brandId !== null
+            ? \App\Models\Brand::query()->where('user_id', $ownerId)->findOrFail($brandId)
+            : $this->owned($ownerId);
         $revision = $profile?->revision ?? 0;
-        if (($expectedRevision !== null && $expectedRevision !== $revision)
-            || ($mode === 'ai' && $profile?->share_with_ai === true && $expectedRevision !== $revision)) {
+        if (($expectedRevision !== null && $expectedRevision !== $revision && $brandId === null)
+            || ($mode === 'ai' && $brandId === null && $profile?->share_with_ai === true && $expectedRevision !== $revision)) {
             throw ValidationException::withMessages(['content' => 'تغيّرت ذاكرة العلامة أو موافقة المشاركة. حدّث الصفحة قبل الإرسال.']);
         }
         if ($profile === null || ! $this->fields->hasContent($profile->profile_data)) {
             return null;
         }
 
-        return [
+        $snapshot = [
             'owner_id' => $ownerId,
             'revision' => $profile->revision,
             'consent_revision' => $profile->consent_revision,
             'share_with_ai' => $profile->share_with_ai,
             'profile_data' => $this->fields->normalize($profile->profile_data),
         ];
+        if ($brandId !== null) {
+            $snapshot['brand_id'] = $profile->id;
+        }
+
+        return $snapshot;
     }
 
     public function forAi(PipelineRun $run): ?string
@@ -80,7 +87,9 @@ final class BrandMemory
             if ($snapshot === null || $snapshot['share_with_ai'] !== true) {
                 return null;
             }
-            $profile = $this->owned($snapshot['owner_id']);
+            $profile = isset($snapshot['brand_id'])
+                ? \App\Models\Brand::query()->where('user_id', $snapshot['owner_id'])->find($snapshot['brand_id'])
+                : $this->owned($snapshot['owner_id']);
             if ($profile === null || ! $profile->share_with_ai
                 || $profile->consent_revision !== $snapshot['consent_revision']) {
                 // Revocation is fail-closed, not a silent context change.

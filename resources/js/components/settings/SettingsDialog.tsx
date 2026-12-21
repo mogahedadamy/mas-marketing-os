@@ -1,22 +1,30 @@
 import { LinkedInSettings, type LinkedInStatus } from './LinkedInSettings';
 import { Brain, KeyRound, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import type { BrandItem, PlatformAccountItem, PlatformOverview } from '../../types/expansion';
 import type { BrandProfile, ProviderSettings as ProviderProfile } from '../../types/settings';
 import { defaultSafetyStatus, type SafetyStatus, type SystemReadinessReport } from '../../types/publishing';
 import { BrandSettings } from './BrandSettings';
+import { MultiBrandSection } from './MultiBrandSection';
+import { PlatformsCatalogSection } from './PlatformsCatalogSection';
 import { ProviderSettings } from './ProviderSettings';
 import { SafetySettings } from './SafetySettings';
 
 interface SettingsDialogProps {
     linkedin?: LinkedInStatus;
     brand: BrandProfile;
+    brands?: BrandItem[];
+    platforms?: PlatformOverview[];
+    platformAccounts?: PlatformAccountItem[];
     provider: ProviderProfile;
     safety?: SafetyStatus;
     readiness?: SystemReadinessReport;
     onClose: () => void;
 }
 
-export function SettingsDialog({ brand, provider, linkedin, safety = defaultSafetyStatus, readiness, onClose }: SettingsDialogProps) {
+export function SettingsDialog({
+    brand, brands = [], platforms = [], platformAccounts = [], provider, linkedin, safety = defaultSafetyStatus, readiness, onClose,
+}: SettingsDialogProps) {
     const dialog = useRef<HTMLDialogElement>(null);
     const [tab, setTab] = useState<'brand' | 'provider' | 'linkedin' | 'safety'>('brand');
     useEffect(() => {
@@ -47,7 +55,21 @@ export function SettingsDialog({ brand, provider, linkedin, safety = defaultSafe
                     </button>
                 </nav>
                 <div className="settings-body">
-                    {tab === 'linkedin' ? <LinkedInSettings account={linkedin} /> : tab === 'safety' ? <SafetySettings safety={safety} readiness={readiness} /> : tab === 'brand' ? <BrandSettings brand={brand} /> : <ProviderSettings settings={provider} />}
+                    {tab === 'linkedin' ? (
+                        <div className="settings-form">
+                            <LinkedInSettings account={linkedin} />
+                            <PlatformsCatalogSection platforms={platforms} accounts={platformAccounts} brands={brands} />
+                        </div>
+                    ) : tab === 'safety' ? (
+                        <SafetySettings safety={safety} readiness={readiness} />
+                    ) : tab === 'brand' ? (
+                        <div className="settings-form">
+                            <BrandSettings brand={brand} />
+                            <MultiBrandSection brands={brands} />
+                        </div>
+                    ) : (
+                        <ProviderSettings settings={provider} />
+                    )}
                 </div>
             </div>
         </dialog>

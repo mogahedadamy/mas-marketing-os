@@ -1,6 +1,13 @@
 import { useForm } from '@inertiajs/react';
 import type { Draft } from '../types/agency';
 
+const PLATFORM_LIMITS: Record<string, { label: string; max: number }> = {
+    linkedin: { label: 'LinkedIn', max: 3000 },
+    x: { label: 'X (Twitter)', max: 280 },
+    instagram: { label: 'Instagram', max: 2200 },
+    facebook: { label: 'Facebook Pages', max: 5000 },
+};
+
 interface DraftEditorFormProps {
     draft: Draft;
     defaultTimezone: string;
@@ -9,16 +16,19 @@ interface DraftEditorFormProps {
 }
 
 export function DraftEditorForm({ draft, defaultTimezone, canExternalPublish, onClose }: DraftEditorFormProps) {
+    const initialPlatform = draft.destination_platform ?? 'linkedin';
     const form = useForm({
         revision: draft.revision,
         content: draft.content,
+        destination_platform: initialPlatform,
         execution_mode: draft.execution_mode ?? 'mock',
-        destination_account_key: draft.destination_account_key ?? 'mock:linkedin',
+        destination_account_key: draft.destination_account_key ?? `mock:${initialPlatform}`,
         scheduled_for: '',
         schedule_timezone: draft.schedule_timezone ?? defaultTimezone ?? 'UTC',
         change_note: '',
     });
 
+    const limit = PLATFORM_LIMITS[form.data.destination_platform] ?? PLATFORM_LIMITS.linkedin;
     const errors = form.errors as Record<string, string | undefined>;
 
     const submit = (e: React.FormEvent) => {
@@ -33,14 +43,38 @@ export function DraftEditorForm({ draft, defaultTimezone, canExternalPublish, on
         <form className="draft-editor" onSubmit={submit} aria-label="تعديل النسخة والجدولة">
             <p className="editor-warning">حفظ أي تعديل ينشئ نسخة جديدة ويلغي الموافقة السابقة وأي جدولة معلقة.</p>
             <div className="settings-field">
+                <label htmlFor={`draft-platform-${draft.id}`}>المنصة المستهدفة</label>
+                <select
+                    id={`draft-platform-${draft.id}`}
+                    value={form.data.destination_platform}
+                    onChange={(e) => {
+                        const platform = e.target.value;
+                        const mode = platform !== 'linkedin' && form.data.execution_mode === 'linkedin_api'
+                            ? 'manual'
+                            : form.data.execution_mode;
+                        form.setData({
+                            ...form.data,
+                            destination_platform: platform,
+                            execution_mode: mode,
+                            destination_account_key: mode === 'linkedin_api' ? 'linkedin:personal' : `${mode}:${platform}`,
+                        });
+                    }}
+                >
+                    {Object.entries(PLATFORM_LIMITS).map(([id, meta]) => (
+                        <option key={id} value={id}>{meta.label} (حد {meta.max} حرف)</option>
+                    ))}
+                </select>
+            </div>
+            <div className="settings-field">
                 <label htmlFor={`draft-content-${draft.id}`}>نص المنشور</label>
                 <textarea
                     id={`draft-content-${draft.id}`}
                     rows={4}
-                    maxLength={3000}
+                    maxLength={limit.max}
                     value={form.data.content}
                     onChange={(e) => form.setData('content', e.target.value)}
                 />
+                <small className="field-limit">{form.data.content.length} / {limit.max}</small>
                 {errors.content && <p className="form-error" role="alert">{errors.content}</p>}
             </div>
 
@@ -52,17 +86,21 @@ export function DraftEditorForm({ draft, defaultTimezone, canExternalPublish, on
                         value={form.data.execution_mode}
                         onChange={(e) => {
                             const mode = e.target.value as 'mock' | 'linkedin_api' | 'manual';
+                            const platform = form.data.destination_platform;
                             form.setData({
                                 ...form.data,
                                 execution_mode: mode,
-                                destination_account_key: mode === 'linkedin_api' ? 'linkedin:personal' : `${mode}:linkedin`,
+                                destination_account_key: mode === 'linkedin_api' ? 'linkedin:personal' : `${mode}:${platform}`,
                             });
                         }}
                     >
                         <option value="mock">محاكاة محلية (Mock)</option>
                         <option value="manual">نسخ ونشر يدوي</option>
-                        <option value="linkedin_api">LinkedIn الرسمي {canExternalPublish ? '(مصرّح)' : '(يحتاج إذنًا)'}</option>
+                        {form.data.destination_platform === 'linkedin' && (
+                            <option value="linkedin_api">LinkedIn الرسمي {canExternalPublish ? '(مصرّح)' : '(يحتاج إذنًا)'}</option>
+                        )}
                     </select>
+                    {errors.execution_mode && <p className="form-error" role="alert">{errors.execution_mode}</p>}
                 </div>
 
                 <div className="settings-field">

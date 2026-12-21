@@ -22,6 +22,8 @@ final class WorkspaceBackup
         'users',
         'safety_controls',
         'brand_profiles',
+        'brands',
+        'platform_accounts',
         'provider_settings',
         'provider_monthly_usage',
         'linkedin_connections',
@@ -33,11 +35,13 @@ final class WorkspaceBackup
         'provider_attempts',
         'tasks',
         'drafts',
+        'creative_briefs',
         'draft_versions',
         'mock_publications',
         'publications',
         'post_analytics_snapshots',
         'audit_logs',
+        'community_items',
     ];
 
     public function __construct(private readonly AuditLogService $audit) {}

@@ -1,5 +1,16 @@
 # الحالة الحالية — MAS Marketing OS
 
+## 2026-12-21 — استكمال MVP-04 وأدوات QA-01 وتوسّع EXP-01 (AGY / D-021)
+[دليل EXP-01 والأقسام السبعة](docs/EXP01_AGENCY_AND_PLATFORMS.md). نُفّذت المراحل الهندسية المتبقية ورُفعت فورًا على `codex/foundation-01` (`6a1986c` الأقسام السبعة والموجز البصري وإدارة المجتمع، `bc27f5c` تعدد العلامات والمنصات الرسمية و`mas:pilot-check` وتحديث النسخ الاحتياطي، `4d00df1` الواجهات المتجاوبة الكاملة):
+- **الاختبارات والتحقق الفعلي:**
+  - `php -l`: **187 ملف PHP** بلا أخطاء.
+  - PHPUnit (SQLite in-memory): **146 passed (1446 assertions)، 0 failed، 3 skipped** (اختبارات MySQL الثلاثة فقط).
+  - **MySQL 8.4.13** (`SELECT VERSION()` = `8.4.13`، Docker معزول): **19 passed (216 assertions)، 0 failed، 0 skipped** لـ `MultiProviderDiscoveryTest` و`AgencyDepartmentsAndCommunityTest` و`MultiBrandAndPlatformsTest` و`OperationsAndBackupTest` و`MySqlConcurrentAiTest` و`MySqlConcurrentPublishingTest`.
+  - `npm run typecheck` و`npm run build`: نجحا (`vite` 6.39s مع خطوط `IBM Plex Sans Arabic` المدمجة محليًا).
+  - اختبارات Chromium الثلاثة (`ai_ui_smoke.py`، `smoke.py` بصفر طلبات خارجية، `li02_ui_smoke.py`): نجحت جميعًا على `1440/390/320px` مع **0 أخطاء** و**0px خروج أفقي**.
+- **جودة الكود (`mas-refactoring`):** أكبر ملف PHP جديد `BrandCatalog.php` (177 سطرًا)، وأكبر ملف TSX معدّل `DraftCard.tsx` (162 سطرًا) — جميعها ضمن الحدود.
+- **المتبقي من جانب المالك فقط:** تفعيل `MAS_AI_DRIVER=ai` ومفاتيح المزوّد/LinkedIn الرسمية على الخادم الحي `agency.hesabaty.shop` ثم تشغيل `php artisan mas:pilot-check`، ومراجعة إعدادات GitHub Actions الخاصة بالمستودع.
+
 ## 2026-12-21 — تعدد مزوّدي AI واكتشاف النماذج التلقائي وتحديث الواجهة (AGY / D-020)
 بناءً على طلب المالك بعد التشغيل الحي على `https://agency.hesabaty.shop`، نُفّذت حزمة D-020 كاملة ورُفعت على `codex/foundation-01` (`4ddb2f8` الخلفية واكتشاف النماذج، `09ac1de` الواجهة الحديثة والخط المدمج محليًا):
 - **تعدد مزوّدي الذكاء الاصطناعي (`4ddb2f8`):** إضافة ترحيل `2026_12_21_000009_add_provider_to_provider_settings.php` (الافتراضي `openai` لحفظ التوافق)، `ProviderCatalog` (5 مزوّدين مدمجين: `openai`, `gemini`, `anthropic`, `openrouter`, `groq`)، `ProviderModelDiscovery` مع نقطة `POST /settings/provider/models` (`throttle:20,1`) محمية بـ `GlobalKillSwitch` دون تسريب المفاتيح وبقوائم احتياطية مقترحة عند غياب المفتاح أو تعذّر الاتصال، ومصنع `SingleStepProviderFactory` لمحوّلات Laravel AI SDK دون إعادة محاولة أو إعادة توجيه. دعم صيغ المفاتيح الأوسع ومعرّفات نماذج OpenRouter التي تحتوي `/`.

@@ -96,6 +96,53 @@ final class SystemReadiness
             'pending_schedules' => $pendingSchedules,
             'kill_switch_paused' => $ownerId !== null ? $this->killSwitch->isPaused($ownerId) : false,
             'checks' => $checks,
+            'pilot_checklist' => $this->pilotChecklist($ownerId),
+        ];
+    }
+
+    /** @return list<array{key: string, label: string, ready: bool, detail: string}> */
+    public function pilotChecklist(?int $ownerId = null): array
+    {
+        $aiDriverLive = config('mas_ai.driver') === 'ai';
+        $ownerAiReady = $aiDriverLive && $ownerId !== null && Schema::hasTable('provider_settings')
+            && DB::table('provider_settings')->where('user_id', $ownerId)->where('enabled', true)->whereNotNull('api_key')->whereNotNull('model')->exists();
+        $liEnabled = (bool) config('linkedin.enabled', false);
+        $liCreds = filled(config('linkedin.client_id')) && filled(config('linkedin.client_secret'));
+        $liPublish = (bool) config('linkedin.publish_enabled', false);
+        $liAnalytics = (bool) config('linkedin.analytics_enabled', false);
+        $paused = $ownerId !== null && Schema::hasTable('safety_controls') ? $this->killSwitch->isPaused($ownerId) : false;
+
+        return [
+            [
+                'key' => 'ai_live',
+                'label' => 'تفعيل الذكاء الاصطناعي الحي',
+                'ready' => $ownerAiReady,
+                'detail' => $ownerAiReady ? 'الخادم يسمح وإعداد المالك مكتمل' : ($aiDriverLive ? 'اضبط مزوّدًا ومفتاحًا ونموذجًا وحدود ميزانية من الإعدادات' : 'الوضع الحالي Mock؛ فعّل MAS_AI_DRIVER=ai في .env عند الجاهزية'),
+            ],
+            [
+                'key' => 'linkedin_oauth',
+                'label' => 'ربط هوية LinkedIn الرسمية (OAuth)',
+                'ready' => $liEnabled && $liCreds,
+                'detail' => $liEnabled && $liCreds ? 'مفعّل ببيانات التطبيق' : 'اضبط MAS_LINKEDIN_ENABLED=true وبيانات Client ID/Secret في .env',
+            ],
+            [
+                'key' => 'linkedin_publish',
+                'label' => 'صلاحية النشر النصي الرسمي (w_member_social)',
+                'ready' => $liEnabled && $liPublish,
+                'detail' => $liEnabled && $liPublish ? 'مفعّل في إعدادات الخادم' : 'معطّل حاليًا؛ يتطلب MAS_LINKEDIN_PUBLISH_ENABLED=true وصلاحية التطبيق',
+            ],
+            [
+                'key' => 'linkedin_analytics',
+                'label' => 'صلاحية تحليلات المنشورات (r_member_postAnalytics)',
+                'ready' => $liEnabled && $liAnalytics,
+                'detail' => $liEnabled && $liAnalytics ? 'مفعّل في إعدادات الخادم' : 'معطّل حاليًا؛ يتطلب MAS_LINKEDIN_ANALYTICS_ENABLED=true وصلاحية التطبيق',
+            ],
+            [
+                'key' => 'kill_switch',
+                'label' => 'حالة مفتاح الإيقاف العام',
+                'ready' => ! $paused,
+                'detail' => $paused ? 'مُفعّل (جميع العمليات الخارجية متوقفة)' : 'طبيعي (جاهز للتنفيذ عند موافقة المالك)',
+            ],
         ];
     }
 
