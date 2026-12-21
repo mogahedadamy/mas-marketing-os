@@ -8,8 +8,21 @@ final class ApprovalFingerprint
 {
     public function calculate(Draft $draft, int $ownerId): string
     {
-        // The target is intentionally a synthetic LinkedIn destination,
-        // never an external account or provider credential.
+        return hash('sha256', json_encode([
+            'draft_id' => $draft->id,
+            'owner_id' => $ownerId,
+            'revision' => $draft->revision,
+            'content' => $draft->content,
+            'platform' => $draft->destination_platform ?: 'linkedin',
+            'destination' => $draft->destination_account_key ?: 'mock:linkedin',
+            'execution_mode' => $draft->execution_mode ?: 'mock',
+            'scheduled_for' => $draft->scheduled_for?->utc()->toISOString(),
+            'schedule_timezone' => $draft->schedule_timezone ?: 'UTC',
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
+    public function legacyMockHash(Draft $draft, int $ownerId): string
+    {
         return hash('sha256', json_encode([
             'draft_id' => $draft->id,
             'owner_id' => $ownerId,
@@ -22,10 +35,21 @@ final class ApprovalFingerprint
 
     public function isValid(Draft $draft, int $ownerId): bool
     {
-        return (int) $draft->approved_by === $ownerId
-            && $draft->approved_at !== null
-            && $draft->approved_revision === $draft->revision
-            && is_string($draft->approval_hash)
-            && hash_equals($this->calculate($draft, $ownerId), $draft->approval_hash);
+        if ((int) $draft->approved_by !== $ownerId
+            || $draft->approved_at === null
+            || $draft->approved_revision !== $draft->revision
+            || ! is_string($draft->approval_hash)) {
+            return false;
+        }
+
+        if (hash_equals($this->calculate($draft, $ownerId), $draft->approval_hash)) {
+            return true;
+        }
+
+        // Preserve upgraded pre-LI-02 mock-only approvals without ever authorizing external execution.
+        return ($draft->execution_mode ?: 'mock') === 'mock'
+            && ($draft->destination_account_key ?: 'mock:linkedin') === 'mock:linkedin'
+            && $draft->scheduled_for === null
+            && hash_equals($this->legacyMockHash($draft, $ownerId), $draft->approval_hash);
     }
 }

@@ -7,6 +7,7 @@ use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DraftController;
 use App\Http\Controllers\LinkedInController;
+use App\Http\Controllers\PublicationController;
 use App\Http\Controllers\SafetyController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,10 +31,22 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/conversations', [ConversationController::class, 'create'])->name('conversations.create');
     Route::post('/conversations/{conversation}/messages', [ConversationController::class, 'message'])
         ->whereNumber('conversation')->name('conversations.message');
+    Route::post('/drafts/{draft}/edit', [DraftController::class, 'edit'])
+        ->whereNumber('draft')->name('drafts.edit');
     Route::post('/drafts/{draft}/approve', [DraftController::class, 'approve'])
         ->whereNumber('draft')->name('drafts.approve');
     Route::post('/drafts/{draft}/reject', [DraftController::class, 'reject'])
         ->whereNumber('draft')->name('drafts.reject');
     Route::post('/drafts/{draft}/mock-publish', [DraftController::class, 'mockPublish'])
         ->whereNumber('draft')->name('drafts.mock-publish');
+    Route::post('/drafts/{draft}/schedule', [PublicationController::class, 'schedule'])
+        ->whereNumber('draft')->name('drafts.schedule');
+    Route::post('/drafts/{draft}/manual-copy', [PublicationController::class, 'manualCopy'])
+        ->whereNumber('draft')->name('drafts.manual-copy');
+    Route::post('/publications/{publication}/reschedule', [PublicationController::class, 'reschedule'])
+        ->whereNumber('publication')->name('publications.reschedule');
+    Route::post('/publications/{publication}/cancel', [PublicationController::class, 'cancel'])
+        ->whereNumber('publication')->name('publications.cancel');
+    Route::post('/publications/{publication}/analytics/sync', [PublicationController::class, 'syncAnalytics'])
+        ->whereNumber('publication')->name('publications.analytics.sync');
 });

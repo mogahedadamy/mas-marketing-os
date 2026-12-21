@@ -1,4 +1,6 @@
 <?php
 
-// Scheduled commands belong here when a validated workflow requires a schedule.
-// The foundation uses a durable database queue and a mock-only worker.
+use Illuminate\Support\Facades\Schedule;
+
+// Runs due scheduled/retry publications safely with overlap locking (VPS systemd/cron or compatible shared hosting cron).
+Schedule::command('mas:dispatch-publications')->everyMinute()->withoutOverlapping(5);

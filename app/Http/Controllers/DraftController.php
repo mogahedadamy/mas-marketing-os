@@ -3,12 +3,31 @@
 namespace App\Http\Controllers;
 
 use App\Modules\Approval\DraftDecisions;
+use App\Modules\Approval\EditDraft;
 use App\Modules\Publishing\RequestMockPublication;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 final class DraftController
 {
+    public function edit(Request $request, EditDraft $editor, int $draft): RedirectResponse
+    {
+        $data = $request->validate([
+            'revision' => ['required', 'integer', 'min:1', 'max:2147483647'],
+            'content' => ['required', 'string', 'max:3000'],
+            'execution_mode' => ['nullable', 'in:mock,linkedin_api,manual'],
+            'destination_account_key' => ['nullable', 'string', 'max:120'],
+            'scheduled_for' => ['nullable', 'string', 'max:40'],
+            'schedule_timezone' => ['nullable', 'string', 'max:64'],
+            'change_note' => ['nullable', 'string', 'max:160'],
+        ]);
+
+        $conversation = $editor->update($draft, (int) $request->user()->id, $data);
+
+        return redirect()->route('dashboard', ['conversation' => $conversation])
+            ->with('success', 'تم حفظ نسخة جديدة من المسودة. يلزم اعتماد النسخة الجديدة قبل أي نشر أو جدولة.');
+    }
+
     public function approve(Request $request, DraftDecisions $decisions, int $draft): RedirectResponse
     {
         $conversation = $decisions->approve($draft, (int) $request->user()->id, $this->revision($request));

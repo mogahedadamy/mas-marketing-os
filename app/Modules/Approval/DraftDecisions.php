@@ -3,6 +3,7 @@
 namespace App\Modules\Approval;
 
 use App\Models\Draft;
+use App\Modules\Audit\AuditLogService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -11,6 +12,7 @@ final class DraftDecisions
     public function __construct(
         private readonly ApprovalFingerprint $fingerprint,
         private readonly DraftRevision $revisions,
+        private readonly AuditLogService $audit,
     ) {}
 
     public function approve(int $draftId, int $ownerId, int $revision): int
@@ -25,13 +27,30 @@ final class DraftDecisions
 
             $this->requirePending($draft);
 
+            $hash = $this->fingerprint->calculate($draft, $ownerId);
             $draft->update([
                 'status' => 'approved',
-                'approval_hash' => $this->fingerprint->calculate($draft, $ownerId),
+                'approval_hash' => $hash,
                 'approved_revision' => $draft->revision,
                 'approved_by' => $ownerId,
                 'approved_at' => now(),
             ]);
+
+            $this->audit->record(
+                $ownerId,
+                'draft.approved',
+                'allowed',
+                "تم اعتماد النسخة {$draft->revision} من المسودة #{$draft->id}.",
+                'draft',
+                $draft->id,
+                [
+                    'revision' => $draft->revision,
+                    'destination' => $draft->destination_account_key ?: 'mock:linkedin',
+                    'execution_mode' => $draft->execution_mode ?: 'mock',
+                    'scheduled_for' => $draft->scheduled_for?->utc()->toISOString(),
+                    'approval_hash_prefix' => substr($hash, 0, 12),
+                ],
+            );
 
             return $draft->run->conversation_id;
         });
@@ -53,6 +72,16 @@ final class DraftDecisions
                 'rejected_by' => $ownerId,
                 'rejected_at' => now(),
             ]);
+
+            $this->audit->record(
+                $ownerId,
+                'draft.rejected',
+                'blocked',
+                "تم رفض النسخة {$draft->revision} من المسودة #{$draft->id}.",
+                'draft',
+                $draft->id,
+                ['revision' => $draft->revision],
+            );
 
             return $draft->run->conversation_id;
         });

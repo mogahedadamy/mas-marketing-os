@@ -11,6 +11,7 @@ use App\Modules\AI\AiFailure;
 use App\Modules\Approval\ApprovalFingerprint;
 use App\Modules\Orchestration\AI\StageFailures;
 use App\Modules\Orchestration\AI\StageTasks;
+use App\Modules\Publishing\PublicationDispatcher;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,7 @@ final class RecoverPendingWork
         private readonly ApprovalFingerprint $fingerprint,
         private readonly StageTasks $stages,
         private readonly StageFailures $stageFailures,
+        private readonly PublicationDispatcher $publicationDispatcher,
     ) {}
 
     /**
@@ -51,7 +53,14 @@ final class RecoverPendingWork
                 }
             });
 
-        return ['pipelines' => $pipelineCount, 'publications' => $publicationCount, 'uncertain_ai' => $uncertainCount];
+        $dispatched = $this->publicationDispatcher->dispatchDue();
+
+        return [
+            'pipelines' => $pipelineCount,
+            'publications' => $publicationCount,
+            'uncertain_ai' => $uncertainCount,
+            'expired_publications' => $dispatched['expired_uncertain'],
+        ];
     }
 
     private function recoverable(Builder $query, CarbonInterface $cutoff): void

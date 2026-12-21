@@ -9,10 +9,13 @@ use App\Models\Draft;
 use App\Models\Message;
 use App\Models\PipelineRun;
 use App\Modules\AI\AiConfiguration;
+use App\Modules\Analytics\PostAnalyticsService;
 use App\Modules\Audit\AuditLogService;
 use App\Modules\BrandMemory\BrandMemory;
 use App\Modules\Providers\ProviderManagement;
+use App\Modules\Publishing\PublicationHistory;
 use App\Modules\Safety\GlobalKillSwitch;
+use App\Models\DraftVersion;
 use App\Models\Task;
 use App\Models\User;
 
@@ -26,6 +29,8 @@ final class WorkspaceView
         private readonly LinkedInConnection $linkedin,
         private readonly GlobalKillSwitch $killSwitch,
         private readonly AuditLogService $audit,
+        private readonly PublicationHistory $publications,
+        private readonly PostAnalyticsService $analytics,
     ) {}
 
     public function dashboard(User $owner, ?int $conversationId): array
@@ -46,6 +51,8 @@ final class WorkspaceView
             'providerSettings' => $this->providers->view($owner->id),
             'linkedin' => $this->linkedin->view($owner->id),
             'safety' => $this->killSwitch->view($owner->id),
+            'publications' => $this->publications->recent($owner->id, 25),
+            'analytics' => $this->analytics->summary($owner->id, 15),
             'auditLogs' => $this->audit->recent($owner->id, 25),
         ];
     }
@@ -54,7 +61,7 @@ final class WorkspaceView
     {
         $messages = $conversation->messages()->latest('id')->limit(100)->get();
         $tasks = $conversation->tasks()->with('run')->latest('tasks.id')->limit(100)->get();
-        $drafts = $conversation->drafts()->with('run')->latest('drafts.id')->limit(30)->get();
+        $drafts = $conversation->drafts()->with(['run', 'versions'])->latest('drafts.id')->limit(30)->get();
 
         return [
             'id' => $conversation->id,
@@ -88,6 +95,21 @@ final class WorkspaceView
                 ...$this->provenance($draft->run),
                 'status' => $draft->status,
                 'revision' => $draft->revision,
+                'destination_platform' => $draft->destination_platform ?: 'linkedin',
+                'destination_account_key' => $draft->destination_account_key ?: 'mock:linkedin',
+                'destination_account_label' => $draft->destination_account_label ?: 'LinkedIn · محاكاة محلية',
+                'execution_mode' => $draft->execution_mode ?: 'mock',
+                'scheduled_for' => $draft->scheduled_for?->utc()->toISOString(),
+                'schedule_timezone' => $draft->schedule_timezone ?: 'UTC',
+                'approval_hash_prefix' => is_string($draft->approval_hash) ? substr($draft->approval_hash, 0, 12) : null,
+                'versions' => $draft->versions->take(5)->map(fn (DraftVersion $v): array => [
+                    'revision' => $v->revision,
+                    'content_hash_prefix' => substr($v->content_hash, 0, 12),
+                    'execution_mode' => $v->execution_mode,
+                    'scheduled_for' => $v->scheduled_for?->utc()->toISOString(),
+                    'change_note' => $v->change_note,
+                    'created_at' => $v->created_at?->utc()->toISOString(),
+                ])->values()->all(),
                 'created_at' => $draft->created_at->toISOString(),
             ])->all(),
         ];
