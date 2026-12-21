@@ -19,6 +19,6 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Never flash a write-only provider credential into session or client props.
-        $exceptions->dontFlash(['api_key']);
+        $exceptions->dontFlash(['api_key', 'content']);
     })
     ->create();

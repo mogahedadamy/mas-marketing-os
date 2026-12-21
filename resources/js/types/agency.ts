@@ -1,7 +1,7 @@
 import type { BrandProfile, ProviderSettings } from './settings';
 
 export type RequestIntent = 'auto' | 'content' | 'strategy' | 'status' | 'advice';
-export type ResolvedIntent = Exclude<RequestIntent, 'auto'> | 'clarify' | 'unsupported';
+export type ResolvedIntent = Exclude<RequestIntent, 'auto'> | 'clarify' | 'unsupported' | 'memory';
 
 export interface ConversationSummary {
     id: number;
@@ -55,6 +55,7 @@ export interface Draft extends AIProvenance {
 }
 
 export interface Conversation extends ConversationSummary {
+    private_note?: string | null;
     messages: ChatMessage[];
     tasks: AgencyTask[];
     drafts: Draft[];

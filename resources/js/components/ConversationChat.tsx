@@ -69,6 +69,12 @@ export function ConversationChat({ conversation, mode, ai, shareBrand, brandRevi
                 <div><p className="chat-context"><span className="status-dot" /> الوكالة الرقمية</p><h1 dir="auto">{conversation.title || 'محادثة جديدة'}</h1></div>
                 {conversation.messages.length > 0 && <button className="icon-button" type="button" aria-label="انتقل إلى أحدث رسالة" onClick={scrollToBottom}><ChevronDown size={21} /></button>}
             </div>
+            <details key={conversation.id} className="thread-note">
+                <summary>ذاكرة المحادثة {conversation.private_note ? '· ملاحظة محفوظة' : ''}</summary>
+                {conversation.private_note && <p dir="auto">{conversation.private_note}</p>}
+                <p>اكتب «تذكر أن جمهوري من المطورين» لحفظ ملاحظة واحدة أو استبدالها، و«امسح الذاكرة» لحذفها.
+                    تُستخدم في التخطيط المحلي فقط. حذفها يُبقي الخطط السابقة.</p>
+            </details>
             <div className="chat-log" ref={logRef} role="log" aria-label="الرسائل" aria-live="polite">
                 {conversation.messages.length === 0 && (
                     <div className="empty-chat small-empty">

@@ -3,6 +3,8 @@
 namespace App\Modules\Intent;
 
 use App\Models\Conversation;
+use App\Modules\Campaign\CampaignPlanner;
+use App\Modules\Memory\ConversationMemory;
 use App\Modules\Orchestration\SubmitWork;
 use Illuminate\Support\Facades\DB;
 
@@ -12,26 +14,62 @@ final class SubmitRoutedMessage
         private readonly IntentRouter $router,
         private readonly SubmitWork $work,
         private readonly LocalCoordinator $coordinator,
+        private readonly ConversationMemory $memory,
+        private readonly StrategyFollowUp $followUp,
+        private readonly CampaignPlanner $planner,
     ) {}
 
     public function submit(Conversation $conversation, array $input): void
     {
-        $requested = MessageIntent::from($input['intent'] ?? 'auto');
-        $resolved = $this->router->resolve($input['content'], $requested);
+        DB::transaction(function () use ($conversation, $input): void {
+            $text = $input['content'];
+            $confirmation = $this->memory->handle($conversation, $text);
+            if ($confirmation !== null) {
+                $this->record($conversation, 'memory', 'إدارة ذاكرة المحادثة', $confirmation);
 
-        if ($resolved === MessageIntent::Content) {
-            // Preserve the existing approval-gated content workflow and its
-            // AI configuration/consent validation; no new gateway call here.
-            $this->work->submit($conversation, $input['content'], $input);
+                return;
+            }
+
+            $choice = MessageIntent::from($input['intent'] ?? 'auto');
+            $intent = $this->router->resolve($text, $choice);
+            if ($intent === MessageIntent::Content) {
+                $this->work->submit($conversation, $text, $input);
+
+                return;
+            }
+            if ($intent === MessageIntent::Strategy) {
+                $this->strategy($conversation, $text);
+
+                return;
+            }
+            $this->record($conversation, $intent->value, $text, $this->coordinator->reply($intent, $conversation));
+        }, 3);
+    }
+
+    private function strategy(Conversation $conversation, string $text): void
+    {
+        $conversation->newQuery()->whereKey($conversation->id)->lockForUpdate()->firstOrFail();
+        $brief = $this->followUp->brief($conversation, $text);
+        if ($brief === null) {
+            $this->record($conversation, 'clarify', $text, 'لم أجد خطة سابقة هنا. اكتب هدف الحملة والجمهور أو افتح محادثة الخطة.');
 
             return;
         }
 
-        DB::transaction(function () use ($conversation, $input, $resolved): void {
-            $metadata = ['intent' => $resolved->value, 'source' => 'local'];
-            $conversation->messages()->create(['role' => 'owner', 'content' => $input['content'], ...$metadata]);
-            $conversation->messages()->create(['role' => 'cmo', 'content' => $this->coordinator->reply($resolved, $conversation), ...$metadata]);
-            $conversation->touch();
-        });
+        $message = $conversation->messages()->create([
+            'role' => 'owner', 'content' => $text, 'intent' => 'strategy', 'source' => 'local',
+        ]);
+        $reply = $this->planner->plan($conversation, $message, ($this->memory->read($conversation) ?? '')."\n".$brief);
+        $this->record($conversation, 'strategy', null, $reply);
+    }
+
+    private function record(Conversation $conversation, string $intent, ?string $text, string $reply): void
+    {
+        $metadata = ['intent' => $intent, 'source' => 'local'];
+        if ($text !== null) {
+            $conversation->messages()->create(['role' => 'owner', 'content' => $text, ...$metadata]);
+        }
+        $conversation->messages()->create(['role' => 'cmo', 'content' => $reply, ...$metadata]);
+        $conversation->touch();
     }
 }

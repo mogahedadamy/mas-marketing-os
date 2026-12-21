@@ -82,7 +82,8 @@ final class IntentRules
             ],
             MessageIntent::Strategy->value => [
                 '(?:و)?(?:ال)?(?:استراتيجية|استراتيجيه)|خطة (?:التسويق|تسويقية|للتسويق)|حملة تسويقية|تخطيط تسويقي|استهداف الجمهور',
-                'marketing (?:plan|strategy|campaign)|strategy|campaign plan|brand positioning',
+                '(?:اعمل|جهز|عايز|داير|اريد|خطط) (?:لي )?(?:حملة|لحملة)|خطة حملة|حملة علي',
+                'marketing (?:plan|strategy|campaign)|strategy|campaign plan|plan a campaign|brand positioning',
             ],
             MessageIntent::Advice->value => [
                 '(?:و)?(?:ال)?(?:نصيحة|نصائح|استشارة|مساعدة)|ساعدني|ما رايك|ما هو|ما هي|ماذا (?:تقترح|تنصح)|كيف (?:ابدا|احسن|اطور|اعمل|استخدم)',

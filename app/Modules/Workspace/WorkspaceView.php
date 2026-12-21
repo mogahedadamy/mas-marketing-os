@@ -3,6 +3,7 @@
 namespace App\Modules\Workspace;
 
 use App\Models\Conversation;
+use App\Modules\Memory\ConversationMemory;
 use App\Models\Draft;
 use App\Models\Message;
 use App\Models\PipelineRun;
@@ -17,6 +18,7 @@ final class WorkspaceView
     public function __construct(
         private readonly AiConfiguration $configuration,
         private readonly BrandMemory $brand,
+        private readonly ConversationMemory $memory,
         private readonly ProviderManagement $providers,
     ) {}
 
@@ -47,6 +49,7 @@ final class WorkspaceView
 
         return [
             'id' => $conversation->id,
+            'private_note' => $this->memory->read($conversation),
             'title' => $conversation->title,
             'messages' => $messages->reverse()->values()->map(fn (Message $message) => [
                 'id' => $message->id,

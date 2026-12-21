@@ -4,7 +4,7 @@ namespace App\Modules\Intent;
 
 final class IntentRouter
 {
-    public function __construct(private readonly IntentRules $rules) {}
+    public function __construct(private readonly IntentRules $rules, private readonly StrategyFollowUp $followUp) {}
 
     public function resolve(string $message, MessageIntent $requested = MessageIntent::Auto): MessageIntent
     {
@@ -17,6 +17,9 @@ final class IntentRouter
         }
         if ($this->rules->negatesContent($text)) {
             return MessageIntent::Clarify;
+        }
+        if ($requested === MessageIntent::Auto && $this->followUp->matches($message)) {
+            return MessageIntent::Strategy;
         }
         $local = $this->rules->localIntents($text);
         // Explicit non-content choices may resolve local ambiguity. Content

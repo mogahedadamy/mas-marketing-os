@@ -5,6 +5,7 @@ export const intentLabels: Record<ResolvedIntent, string> = {
     strategy: 'خطة تسويقية',
     status: 'متابعة العمل',
     advice: 'استشارة',
+    memory: 'ذاكرة المحادثة',
     clarify: 'طلب توضيح',
     unsupported: 'طلب غير متاح',
 };

@@ -54,3 +54,7 @@
     .composer-policy { font-size: 10px; }
     .intent-picker select { min-height: 36px; }
 }
+
+.thread-note { padding: 8px 20px; font-size: .85rem; overflow-wrap: anywhere; max-height: 22vh; overflow-y: auto; flex-shrink: 0; }
+.thread-note summary { cursor: pointer; font-weight: 600; }
+.thread-note p { margin: 6px 0; line-height: 1.7; }
