@@ -1,23 +1,22 @@
 # الحالة الحالية للمشروع
 
-آخر تحديث: 2026-12-20 (Africa/Khartoum).
-المرحلة: FOUNDATION-01 / MVP-02 — النموذج الأولي ومحرك الوكالة النصي منفذان ومختبران محليًا عبر Mock/Fake HTTP، لم يدمجا ولم ينشرا.
+آخر تحديث: 2026-12-21 (Africa/Khartoum).
+**D-014: منصة شخصية بمالك بشري واحد فقط.** لا تسجيل عام أو حسابات عملاء أو ملاك آخرون؛ الأقسام والمدراء وكلاء داخليون وليسوا مستخدمين. تظل الحسابات الاجتماعية والعلامات المتعددة تحت المالك.
 
 ## نقطة الاستئناف
 - فرع التنفيذ: [codex/foundation-01](https://github.com/mogahedadamy/mas-marketing-os/tree/codex/foundation-01).
-- آخر commit للكود: [be160f85](https://github.com/mogahedadamy/mas-marketing-os/commit/be160f85025b0f373ac000cc7432a4e8869599bd). آخر تسليم موثق: [bb214638](https://github.com/mogahedadamy/mas-marketing-os/commit/bb214638014c914b4dbe47871e1ce9b8af4e55e1).
-- راجع [PROJECT_STATE.md](https://github.com/mogahedadamy/mas-marketing-os/blob/codex/foundation-01/PROJECT_STATE.md)، [AI_ORCHESTRATION](https://github.com/mogahedadamy/mas-marketing-os/blob/codex/foundation-01/docs/AI_ORCHESTRATION.md)، وHANDOFF وFOUNDATION_RUNBOOK في فرع التنفيذ. لا تبدأ إعادة تأسيس من main؛ هو مرجع وثائق الحوكمة والقرارات فقط.
+- commit الكود: [f053f184](https://github.com/mogahedadamy/mas-marketing-os/commit/f053f1841e226494d6aa8bc9aee443a67e602e7e)؛ تسليم موثق: [cad70492](https://github.com/mogahedadamy/mas-marketing-os/commit/cad704923ddb41539b8aa8121a974395171c4e58).
+- راجع [PROJECT_STATE](https://github.com/mogahedadamy/mas-marketing-os/blob/codex/foundation-01/PROJECT_STATE.md)، [HANDOFF](https://github.com/mogahedadamy/mas-marketing-os/blob/codex/foundation-01/docs/HANDOFF.md)، [AGENCY_CONTEXT](https://github.com/mogahedadamy/mas-marketing-os/blob/codex/foundation-01/docs/AGENCY_CONTEXT.md) و[FOUNDATION_RUNBOOK](https://github.com/mogahedadamy/mas-marketing-os/blob/codex/foundation-01/docs/FOUNDATION_RUNBOOK.md). main مرجع وثائق الحوكمة فقط؛ لا تبدأ بإعادة تأسيس ولا تدمج أو تنشر دون إذن.
 
 ## المنجز
-- GOV-01: الرؤية والقرارات والفرق ومدراؤها وAGENTS ومهارة Refactoring، وD-011 التقنية المعتمدة Laravel 13/PHP 8.4 + React/TypeScript/Inertia + MySQL 8.4 LTS.
-- D-012: موافقة المالك على تحقق MySQL وبناء AI Orchestration. محرك CMO/Writer/Reviewer نصي عبر SDK Laravel AI v1.6.0 وGateway اختياري، Mock افتراضي؛ اختيار adapter OpenAI لإثبات المسار فقط، لا مزود أو نموذج أو ميزانية حية معتمدة.
-- مراحل durable jobs، مهارات مثبتة per run، claim/token وفصل HTTP عن المعاملة، checkpoint، رفض آمن للنتائج غير الصحيحة، عدم إعادة استدعاء مدفوع مجهول النتيجة، إشراف بشري ومسودة موثقة؛ النشر Mock فقط. واجهة دردشة عربية تُظهر حالة الفريق ومصدر الناتج.
-- نتائج مستقلة محلية: 35 اختبارًا ناجحًا/433 assertion وواحد skipped لـMySQL، 19 اختبار AI داخل الإجمالي، PHP lint (76) وComposer validate وTypeScript/build وbrowser smoke حقيقي للـMock وAI UI fixture وmigration upgrade محلي. لا advisories معلنة في audit وقت الفحص.
-- MySQL 8.4.13 جُهِّز بنجاح مع تحقق SHA256 وinitialize، لكن بدء الخادم ممنوع AF_UNIX EPERM في بيئة التنفيذ. CI #1/#2/#3 فشلت قبل خطوات اختبار فعلية؛ [#3](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50646073295) runner_id=0/steps=[] وسجل 404. لا سبب مثبت أو نجاح MySQL/CI. اختبار تنافس العاملين موجود ويحتاج تشغيله على MySQL.
-- لا AI حي أو ربط/نشر اجتماعي أو نشر للاستضافة ولم يدمج فرع التطبيق.
+- FOUNDATION-01/MVP-02–03: Laravel 13/PHP 8.4 + React/TypeScript/Inertia + MySQL 8.4 LTS، Modular Monolith، DB queue، Skill refactoring وتوثيق الفرق.
+- CMO/Writer/Reviewer وLaravel AI SDK v1.6.0 خلف gateway، OpenAI النصي الأول اختياري. لا تفعيل حي؛ Mock افتراضي.
+- D-013: intent محلي محافظ (محتوى/استراتيجية/حالة/استشارة/توضيح)، ذاكرة علامة مشفرة بإصدار ولقطة ثابتة ومشاركة صريحة، إعداد مزود ومفتاح مشفر write-only، تثبيت الإعداد والحصة الشهرية/الحجز التقديري للمحاولات ومنع إعادة التنفيذ؛ لا LLM حواري عام أو ضمان سقف الفاتورة الحقيقية.
+- D-014: منع إنشاء حساب ثانٍ عبر CLI وقيد فريد للمالك، تحقق login/session، ترقية غير مدمرة تقف إذا وجدت >1 سجلات قديمة. لا مستخدمين إضافيين؛ حفظ عزل الملكية دفاعيًا.
+- **94 passed / 853 assertions** على SQLite، 2 skipped لـMySQL؛ PHP lint 105، Composer validate، npm typecheck/build، Chromium smoke حقيقي لـMock مع worker وحفظ إعدادات وتجربة AI fixture محلية، حفظ كل قيم 7 جداول قديمة عند الترقية.
+- GitHub Actions [#4](https://github.com/mogahedadamy/mas-marketing-os/actions/runs/50730745789) فشل بلا runner أو خطوات (runner_id=0، steps=[]، سجل 404 BlobNotFound)، مثل السابق. السبب الجذري غير مثبت. MySQL 8.4 السابق initialize نجح، بدء الخادم تعذر AF_UNIX EPERM. لا اختبار MySQL/تزامن فعلي حتى الآن.
+- لا مفتاح أو اتصال AI حي، لا OAuth/نشر أو تعليق/ربط أو استضافة إنتاجية ولا دمج كود إلى main.
 
-## الخطوات التالية
-1. إتاحة Runner أو بيئة MySQL 8.4 معزولة وإجراء اختبارات كاملة والتزامن قبل اعتماد FOUNDATION-01.
-2. متابعة MVP-02: intent routing (ليس كل طلب منشورًا)، ذاكرة العلامة، سياسة ميزانية ومراقبة وإعداد مزودات آمن. التفعيل الحي يحتاج موافقة المالك.
-3. LinkedIn رسمي بعد موافقة محددة والتحقق من الصلاحيات؛ due-time وkill switch وقدرات المنصات. تجربة الاستضافة وتوثيقها.
-4. حفظ كل دورة في سجل القرارات وحالة المشروع والتسليم؛ لا نشر/دمج دون إذن.
+## الاستئناف
+1. إثبات MySQL 8.4 والتزامن والـCI على عامل متاح.
+2. استكمال تجربة الوكالة المتخصصة والمحادثة الدلالية وذاكرة المحادثة، ثم التكامل الرسمي LinkedIn-first والجدولة والامتثال/الموافقات والتحليلات. أي نفقة أو ربط أو نشر حي يتطلب إذنًا مستقلًا.

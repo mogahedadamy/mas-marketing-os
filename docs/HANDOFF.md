@@ -2,6 +2,12 @@
 
 يسجل CTO وكل مدير مخرجاته بعد انتهاء دورة أو توقف. يضاف آخر تسليم أعلى السجل. يجب أن يبقى PROJECT_STATE.md متوافقًا معه.
 
+## 2026-12-21 — D-013/D-014 — CTO (نقطة استئناف)
+- D-013 مكتمل محليًا: توجيه المقصد المحافظ، ذاكرة العلامة المشفرة وموافقة مشاركتها، إدارة مفتاح/نموذج وميزانية تقديرية وحصة محاولات، الواجهة والدردشة. D-014 معتمد ومنفذ: مالك بشري واحد، لا عملاء أو مستخدمين آخرين.
+- فرع [codex/foundation-01](https://github.com/mogahedadamy/mas-marketing-os/tree/codex/foundation-01)؛ كود `f053f1841e226494d6aa8bc9aee443a67e602e7e`، تسليم `cad704923ddb41539b8aa8121a974395171c4e58`.
+- SQLite 94 passed/853 assertions، 2 skipped MySQL؛ Composer/PHP lint/TypeScript/build وChromium smoke حقيقي Mock + AI fixture وmigration upgrade نجحت. لا AI حي أو ربط اجتماعي. CI #4 runner_id=0 وsteps=[]، log 404 BlobNotFound، لم يبدأ الفحص.
+- راجع PROJECT_STATE وAGENCY_CONTEXT وHANDOFF في فرع التنفيذ. التالي إثبات MySQL/CI ثم متابعة الوكالة وتكامل LinkedIn الرسمي والجدولة. لا دمج أو نشر بلا موافقة.
+
 ## 2026-12-20 — D-012 / MVP-02 — CTO (نقطة استئناف)
 - وافق المالك على تحقق MySQL ومحرك AI؛ نفذت شريحة نصية أولى على [codex/foundation-01](https://github.com/mogahedadamy/mas-marketing-os/tree/codex/foundation-01)، commit الكود `be160f85025b0f373ac000cc7432a4e8869599bd`، التسليم `bb214638014c914b4dbe47871e1ce9b8af4e55e1`.
 - 35 passed/433 assertions SQLite، 1 skipped MySQL؛ Composer/audit/typecheck/build وbrowser smoke للMock وAI UI fixture وmigration upgrade نجحت. MySQL binary 8.4.13 initialized، start منع AF_UNIX في البيئة؛ CI #3 runner_id=0/steps=[] وسجل 404. لا تحقق MySQL ولا نموذج حي أو ربط/نشر حسابات.
