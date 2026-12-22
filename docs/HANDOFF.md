@@ -2,6 +2,20 @@
 
 يسجل CTO وكل مدير مخرجاته بعد انتهاء دورة أو توقف. يضاف آخر تسليم أعلى السجل. يجب أن يبقى PROJECT_STATE.md متوافقًا معه.
 
+## 2026-12-22 — D-025، دمج جميع أعمال التطوير (D-023 + LI-03) والتحقق والدمج إلى `main` — AGY
+- Merge `codex/li-03-linkedin` (`3b7abb2`) → `codex/foundation-01` (`5e54ec1`) مع دمج ميزتَي `MediaPreview`/معاينة LinkedIn والروابط مع استوديو البوستر والهاشتاجات في `DraftCard.tsx` (`192` سطرًا)، ومواءمة إعدادات الخادم (`2dc48a2`: `deploy/compose.prod.yaml`, `deploy/nginx.conf`, `deploy/Dockerfile.prod`).
+- التحقق بعد الدمج: `php -l` (**210 ملفات**)، `DEPLOY_CONFIG_OK`، `npm run typecheck`/`build` (`2186` وحدة)، SQLite (**159 passed / 1555 assertions / 0 failed / 3 skipped**)، **MySQL 8.4.13** (**43/43 passed / 456 assertions / 0 failed / 0 skipped** عبر 11 ملف اختبار)، وChromium الأربعة (بما فيها `LI-03` صحة الاتصال + رفع PDF ومعاينته + `D-023`) على `320/390/1440px`.
+- التحديث على السيرفر الحي بعد الدمج إلى `main`: `sudo bash /opt/mas-marketing-os/deploy/update-vps.sh` ثم اختياريًا `docker compose -f /opt/mas-marketing-os/deploy/compose.prod.yaml exec app php artisan mas:pilot-check --json`. تبقى مفاتيح التشغيل الحي مغلقة افتراضيًا في المستودع.
+
+## 2026-12-22 — D-023، تشخيص الأخطاء الآمن وخزنة Token Router وتوزيع المودلات واستوديو البوسترات — AGY
+- [دليل التفويض والبوسترات](DELEGATION_AND_POSTERS.md). الرفع الفوري على `codex/foundation-01` (بعد إعادة التأسيس النظيف فوق `01821a2` للحفاظ على `D-022 / LI-03` دون مساس): `12abcd9` (تصنيف `AiFailure`، `SafeExternalUrl`، `ProviderConnectionVault` مع `openai_compatible`/Token Router، `RoleModelRouter` لـ 6 أدوار، `OrchestratorDelegationController`، ترحيل `000012`، وتحديث `WorkspaceBackup`)، `6674707` (`MarketingCopyFormatter`، `LocalPosterRenderer`، `ImageGenerationGateway`، `PosterDesignerService`، `DraftPosterController` مع Sandbox CSP/`nosniff`)، `4b12759` (`ToastStack` كمصدر وحيد للإشعارات، `ConnectionVaultSection`، `DelegationMatrixSection`، `PosterDesignForm`، تحديث `SettingsDialog` و`DraftCard` و`Dashboard`، ومواءمة توقعي `503` في `AiPipelineWorkflowTest` و`ProviderBudgetTest`).
+- التحقق الفعلي: `php -l` (**202 ملفًا**)، SQLite PHPUnit (**155 passed / 1508 assertions / 0 failed / 3 MySQL skipped**)، **MySQL 8.4.13** (**28 passed / 278 assertions / 0 failed / 0 skipped**)، `npm run typecheck` و`npm run build` (`vite` 2185 وحدة)، وChromium الأربعة (`ai_ui_smoke.py`، `smoke.py`، `li02_ui_smoke.py`، وفحص واجهة `D-023`) على `1440/390/320px` بصفر طلبات خارجية وصفر أخطاء صفحة.
+- أحجام الكود (`mas-refactoring`): أكبر ملف PHP `ProviderModelDiscovery.php` (`349` سطرًا)، أكبر ملف TSX `DraftCard.tsx` (`187` سطرًا).
+- **ملاحظة الدمج:** لم يُنفّذ دمج إلى `main` التزامًا بقيد `01821a2` (`D-022 / LI-03`). الخطوة التالية: موافقة المالك الصريحة للدمج إلى `main` (لتحديث الخادم بأمر `sudo bash /opt/mas-marketing-os/deploy/update-vps.sh`).
+
+## 2026-12-22 — LI-03 • D-022 / D-024
+نفّذ Codex المرحلة على `codex/li-03-linkedin` في عزلة. انتهى تكليف AGY بهذه المرحلة. [التسليم والأدلة والقيود](LI03_READINESS_AR.md). نجح 29 اختبارًا مركّزًا. لا دمج أو تفويض حي أو نشر.
+
 ## 2026-12-21 — استكمال MVP-04 وأدوات QA-01 وتوسّع EXP-01 — AGY (D-021)
 - [دليل EXP-01 والأقسام السبعة](EXP01_AGENCY_AND_PLATFORMS.md). الرفع الفوري على `codex/foundation-01`: `6a1986c` (`DepartmentCatalog`, `CreativeBriefService`, `CommunityTriageService`, ترحيل `000010`)، `bc27f5c` (`BrandCatalog`, `PlatformRegistry` بـ 4 منصات رسمية، `PlatformAccountService`, `mas:pilot-check`, ترحيل `000011`, تحديث `WorkspaceBackup`)، `4d00df1` (واجهات `AgencyWorkbenchPanel`, `MultiBrandSection`, `PlatformsCatalogSection`, تحديث `DraftCard`, `DraftEditorForm`, `Sidebar`, `SystemReadinessCard`).
 - التحقق: `php -l` (**187 ملفًا**)، SQLite **146 passed / 1446 assertions / 3 MySQL skipped**، MySQL **8.4.13** (**19 passed / 216 assertions** شاملة التزامن)، `typecheck`/`build`، وChromium الثلاثة على `1440/390/320px`.

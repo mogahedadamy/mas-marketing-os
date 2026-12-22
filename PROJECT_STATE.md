@@ -1,5 +1,30 @@
 # الحالة الحالية — MAS Marketing OS
 
+## 2026-12-22 — D-025، دمج جميع أعمال التطوير (D-023 + LI-03) ومواءمة الخادم والدمج إلى `main` (AGY)
+بموافقة المالك الصريحة (`D-025`)، دُمج فرع Codex المستقل `codex/li-03-linkedin` (`3b7abb2`) في `codex/foundation-01` (`5e54ec1`) مع حل تعارضات `DraftCard.tsx` و`DECISIONS.md` و`PROJECT_STATE.md` و`HANDOFF.md` دون فقدان أي ميزة، وأُضيفت مواءمة حدود النشر على VPS (`2dc48a2`: `DB_QUEUE_RETRY_AFTER=180`، `--timeout=80`، `client_max_body_size 25m`، `fastcgi_read_timeout 90s`، إعداد PHP `mas-uploads.ini` ومجلدا `storage/app/private/li03` و`posters`).
+- **نتائج التحقق الشامل بعد الدمج:**
+  - `php -l`: **210 ملفات PHP** — 0 أخطاء.
+  - `bash -n` و`docker compose -f deploy/compose.prod.yaml config -q`: **نجحا (`DEPLOY_CONFIG_OK`)**.
+  - `npm run typecheck` و`npm run build`: **نجحا** (`vite` 2186 وحدة مع `IBM Plex Sans Arabic` محليًا).
+  - SQLite PHPUnit: **159 passed (1555 assertions)، 0 failed، 3 skipped** (اختبارات التزامن الخاصة بـ MySQL).
+  - **MySQL 8.4.13** (Docker معزول `mas_foundation_test` / `mas_ci`): **43/43 passed (456 assertions)، 0 failed، 0 skipped** عبر 11 ملف اختبار تشمل `LinkedInMediaTest` و`LinkedInPublishingAndAnalyticsTest` و`DraftVersioningAndSchedulingTest` و`OrchestratorDelegationAndErrorsTest` و`PosterDesignAndFinalPostTest` و`MultiProviderDiscoveryTest` و`AgencyDepartmentsAndCommunityTest` و`MultiBrandAndPlatformsTest` و`OperationsAndBackupTest` و`MySqlConcurrentAiTest` و`MySqlConcurrentPublishingTest`.
+  - Chromium Playwright الأربعة (`ai_ui_smoke.py`، `smoke.py`، `li02_ui_smoke.py` المحدّث بصحة اتصال LinkedIn ورفع PDF ومعاينته، وفحص واجهة `D-023` للخزينة والمصفوفة والبوستر و`.toast-card`): **نجحت جميعًا** على `320/390/1440px` بصفر طلبات خارجية وصفر أخطاء صفحة وصفر تمرير أفقي.
+- **جودة الكود (`mas-refactoring`):** `DraftCard.tsx` المدمج **192 سطرًا** (`< 300`)، أكبر ملف PHP في `LinkedIn/` هو `LinkedInCapabilities.php` (**217 سطرًا**)، وجميع الملفات ضمن الحدود المعتمدة.
+- **الدمج والتحديث:** دُمج `codex/foundation-01` في `main` دون `force-push` لتحديث الخادم مباشرة بأمر `sudo bash /opt/mas-marketing-os/deploy/update-vps.sh`. تبقى أعلام التشغيل الحي مغلقة افتراضيًا في المستودع.
+
+## 2026-12-22 — D-023، تشخيص الأخطاء الآمن وخزنة Token Router وتوزيع المودلات واستوديو البوسترات (AGY)
+[دليل التفويض والبوسترات](docs/DELEGATION_AND_POSTERS.md). حُجز رقم `D-022` لالتزام `01821a2` الخاص بـ **LI-03** (الذي أُبقي دون مساس)، فسُجّلت هذه الدفعة برقم **`D-023`** ورُفعت فورًا على `codex/foundation-01` (`12abcd9` التشخيص الآمن وخزينة الاتصالات و`SafeExternalUrl` وموزّع الأدوار الستة وترحيل `000012`، `6674707` فريق التصميم الجرافيكي واستوديو البوسترات و`ImageGenerationGateway` والكابشن/الهاشتاجات، `4b12759` واجهات الخزينة ومصفوفة التوزيع واستوديو البوستر و`ToastStack` بعد إزالة تكرار `FlashNotice` وتحديث توقعي `503` في الاختبارات). لا دمج إلى `main` التزامًا بقيد `D-022 / LI-03` حتى موافقة المالك.
+- **الاختبارات والتحقق الفعلي:**
+  - `php -l`: **202 ملف PHP** بلا أخطاء.
+  - SQLite PHPUnit: **155 passed (1508 assertions)، 0 failed، 3 skipped** (اختبارات التزامن الخاصة بـ MySQL).
+  - **MySQL 8.4.13** (Docker معزول `mas_foundation_test` / `mas_ci`): **28 passed (278 assertions)، 0 failed، 0 skipped** لملفات `OrchestratorDelegationAndErrorsTest` و`PosterDesignAndFinalPostTest` و`MultiProviderDiscoveryTest` و`AgencyDepartmentsAndCommunityTest` و`MultiBrandAndPlatformsTest` و`OperationsAndBackupTest` و`MySqlConcurrentAiTest` و`MySqlConcurrentPublishingTest`.
+  - `npm run typecheck` و`npm run build`: نجحا (`vite` 2185 وحدة مع `IBM Plex Sans Arabic` محليًا).
+  - اختبارات Chromium الأربعة (`ai_ui_smoke.py`، `smoke.py`، `li02_ui_smoke.py`، وفحص واجهة `D-023` للخزينة والمصفوفة وإنتاج البوستر `naturalWidth > 0` و`.toast-card`): نجحت جميعًا على `1440/390/320px` بصفر طلبات خارجية وصفر أخطاء صفحة وصفر تمرير أفقي.
+- **جودة الكود (`mas-refactoring`):** جميع الملفات المعدّلة والجديدة ضمن الحدود (أكبر PHP: `ProviderModelDiscovery.php` بـ `349` سطرًا؛ أكبر TSX: `DraftCard.tsx` بـ `187` سطرًا).
+
+## 2026-12-22 — LI-03 • D-022 / D-024
+نفّذ Codex المرحلة على `codex/li-03-linkedin` في عزلة. انتهى تكليف AGY بهذه المرحلة. [التسليم والأدلة والقيود](docs/LI03_READINESS_AR.md). نجح 29 اختبارًا مركّزًا. لا دمج أو تفويض حي أو نشر.
+
 ## 2026-12-21 — استكمال MVP-04 وأدوات QA-01 وتوسّع EXP-01 (AGY / D-021)
 [دليل EXP-01 والأقسام السبعة](docs/EXP01_AGENCY_AND_PLATFORMS.md). نُفّذت المراحل الهندسية المتبقية ورُفعت فورًا على `codex/foundation-01` (`6a1986c` الأقسام السبعة والموجز البصري وإدارة المجتمع، `bc27f5c` تعدد العلامات والمنصات الرسمية و`mas:pilot-check` وتحديث النسخ الاحتياطي، `4d00df1` الواجهات المتجاوبة الكاملة):
 - **الاختبارات والتحقق الفعلي:**

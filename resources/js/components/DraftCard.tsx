@@ -1,9 +1,11 @@
+import { MediaPreview } from './LinkedInMedia';
 import { useForm } from '@inertiajs/react';
-import { CalendarClock, Check, ClipboardCheck, Copy, Edit3, FileText, Send, Sparkles, X } from 'lucide-react';
+import { CalendarClock, Check, ClipboardCheck, Copy, Download, Edit3, FileText, Palette, Send, Sparkles, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Draft } from '../types/agency';
 import { DraftEditorForm } from './DraftEditorForm';
 import { ResultProvenance } from './ExecutionMode';
+import { PosterDesignForm } from './PosterDesignForm';
 
 const draftStatuses: Record<string, { label: string; tone: string }> = {
     pending: { label: 'بانتظار الموافقة', tone: 'warning' },
@@ -39,6 +41,7 @@ export function DraftCard({
     canExternalPublish?: boolean;
 }) {
     const [editing, setEditing] = useState(false);
+    const [designing, setDesigning] = useState(false);
     const [copied, setCopied] = useState(false);
     const form = useForm({ revision: draft.revision });
     const briefForm = useForm({ format: 'carousel' });
@@ -57,8 +60,10 @@ export function DraftCard({
     };
 
     const copyManually = () => {
+        const parts = [draft.caption || draft.content];
+        if (draft.hashtags && draft.hashtags.length > 0) parts.push(draft.hashtags.join(' '));
         if (navigator.clipboard?.writeText) {
-            navigator.clipboard.writeText(draft.content).catch(() => {});
+            navigator.clipboard.writeText(parts.join('\n\n')).catch(() => {});
         }
         setCopied(true);
         perform('manual-copy');
@@ -66,6 +71,7 @@ export function DraftCard({
 
     const showScheduleAction = draft.status === 'approved' && (Boolean(draft.scheduled_for) || mode === 'linkedin_api');
     const showLegacyMockAction = draft.status === 'approved' && !draft.scheduled_for && mode === 'mock';
+    const hasFinalPreview = Boolean(draft.poster_url || (draft.hashtags && draft.hashtags.length > 0));
 
     return (
         <article className="draft-card" aria-label={draft.ai_mode === 'ai' ? 'مسودة منشور بالذكاء الاصطناعي' : 'مسودة منشور تجريبي'}>
@@ -75,7 +81,35 @@ export function DraftCard({
             </div>
             <ResultProvenance result={draft} />
             {draft.run_id && <p className="draft-run">الطلب <bdi>#{draft.run_id}</bdi></p>}
-            <p className="draft-copy" dir="auto">{draft.content}</p>
+            {platform === 'linkedin' && <strong>معاينة LinkedIn · {draft.scheduled_for ? 'مجدول' : 'دون موعد محدد'}</strong>}
+            <p className="draft-copy" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }} dir="auto">{draft.content}</p>
+            <MediaPreview items={draft.attachments ?? []} />
+            {platform === 'linkedin' && draft.content.match(/https?:\/\/[^\s]+/gi)?.map((url, index) =>
+                <small key={index} style={{ overflowWrap: 'anywhere' }}>رابط · <bdi>{url}</bdi></small>)}
+
+            {hasFinalPreview && (
+                <div className="final-post-preview" aria-label="معاينة المنشور النهائي">
+                    {draft.poster_url && (
+                        <div className="poster-preview-wrap">
+                            <img src={draft.poster_url} alt={draft.creative_brief?.alt_text ?? 'تصميم البوستر'} className="poster-preview-img" loading="lazy" />
+                            <div className="poster-meta-bar">
+                                <span className="state-pill muted">
+                                    <bdi>{draft.poster_dimensions ?? '1080x1080'}</bdi> · {draft.poster_source === 'ai_image' ? 'AI Image' : 'استوديو محلي SVG'}
+                                </span>
+                                <a href={draft.poster_url} download className="poster-download-link"><Download size={13} /> تحميل</a>
+                            </div>
+                        </div>
+                    )}
+                    {draft.hashtags && draft.hashtags.length > 0 && (
+                        <div className="hashtag-list" aria-label="الهاشتاغات التسويقية">
+                            {draft.hashtags.map((tag) => (
+                                <span key={tag} className="hashtag-chip">{tag}</span>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
+
             <div className="draft-target">
                 <span className="platform-mark" aria-hidden="true">{platformMarks[platform] ?? 'in'}</span>
                 <span>{targetLabel} · {modeLabels[mode] ?? mode}</span>
@@ -108,12 +142,9 @@ export function DraftCard({
             )}
 
             {editing ? (
-                <DraftEditorForm
-                    draft={draft}
-                    defaultTimezone={defaultTimezone}
-                    canExternalPublish={canExternalPublish}
-                    onClose={() => setEditing(false)}
-                />
+                <DraftEditorForm draft={draft} defaultTimezone={defaultTimezone} canExternalPublish={canExternalPublish} onClose={() => setEditing(false)} />
+            ) : designing ? (
+                <PosterDesignForm draft={draft} onClose={() => setDesigning(false)} />
             ) : (
                 <>
                     {draft.status === 'pending' && (
@@ -136,15 +167,14 @@ export function DraftCard({
                                 <Edit3 size={14} /> تعديل / جدولة
                             </button>
                         )}
+                        <button type="button" className="button outline small" onClick={() => setDesigning(true)} disabled={form.processing}>
+                            <Palette size={14} /> تصميم بوستر
+                        </button>
                         <button type="button" className="button outline small" onClick={copyManually} disabled={form.processing}>
                             <Copy size={14} /> {copied ? 'تم النسخ (يدوي)' : 'نسخ للنشر اليدوي'}
                         </button>
-                        <button
-                            type="button"
-                            className="button outline small"
-                            disabled={briefForm.processing}
-                            onClick={() => briefForm.post(`/drafts/${draft.id}/creative-brief`, { preserveScroll: true })}
-                        >
+                        <button type="button" className="button outline small" disabled={briefForm.processing}
+                            onClick={() => briefForm.post(`/drafts/${draft.id}/creative-brief`, { preserveScroll: true })}>
                             <Sparkles size={14} /> موجز بصري
                         </button>
                     </div>

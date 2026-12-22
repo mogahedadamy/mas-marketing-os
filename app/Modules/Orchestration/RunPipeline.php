@@ -47,8 +47,12 @@ final class RunPipeline
                 'summary' => 'الخطة التجريبية: صياغة نص ثم مراجعته.',
             ]);
 
+            $draftContent = $this->writer->write($run->message->content, $this->brandMemory->forMock($run));
+            $copy = \App\Modules\Agency\MarketingCopyFormatter::extract($draftContent);
             $run->draft()->create([
-                'content' => $this->writer->write($run->message->content, $this->brandMemory->forMock($run)),
+                'content' => $draftContent,
+                'caption' => $copy['caption'],
+                'hashtags' => $copy['hashtags'],
                 'revision' => 1,
                 'status' => 'pending',
             ]);

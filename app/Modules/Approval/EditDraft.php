@@ -59,7 +59,21 @@ final class EditDraft
             $scheduledUtc = $this->schedules->parseFutureUtc($input['scheduled_for'] ?? null, $timezone);
             [$accountKey, $accountLabel] = $this->resolveDestination($ownerId, $platform, $mode, $input['destination_account_key'] ?? null);
 
-            $changed = $content !== $draft->content
+            $caption = array_key_exists('caption', $input) ? trim((string) ($input['caption'] ?? '')) : $draft->caption;
+            $caption = $caption === '' ? null : ($caption !== null ? mb_substr($caption, 0, 2200) : null);
+            $hashtags = array_key_exists('hashtags', $input)
+                ? \App\Modules\Agency\MarketingCopyFormatter::parseHashtagsInput($input['hashtags'])
+                : ($draft->hashtags ?? null);
+
+            $items = array_key_exists('media', $input)
+                ? app(\App\Modules\LinkedIn\MediaLibrary::class)->items($ownerId, $input['media'])
+                : ($draft->attachments ?? []);
+            if ($items && $platform !== 'linkedin') {
+                throw ValidationException::withMessages(['media' => 'أزل المرفقات قبل تغيير المنصة.']);
+            }
+            $changed = $items != ($draft->attachments ?? []) || $content !== $draft->content
+                || $caption !== $draft->caption
+                || $hashtags !== ($draft->hashtags ?? null)
                 || $platform !== ($draft->destination_platform ?: 'linkedin')
                 || $mode !== ($draft->execution_mode ?: 'mock')
                 || $accountKey !== ($draft->destination_account_key ?: 'mock:linkedin')
@@ -76,7 +90,10 @@ final class EditDraft
             $cancelledCount = $this->invalidatePendingPublications($draft);
 
             $draft->update([
+                'attachments' => $items,
                 'content' => $content,
+                'caption' => $caption,
+                'hashtags' => $hashtags,
                 'revision' => $nextRevision,
                 'status' => 'pending',
                 'destination_platform' => $platform,
@@ -128,9 +145,13 @@ final class EditDraft
 
         $view = $this->linkedin->view($ownerId);
         $name = is_string($view['name'] ?? null) && $view['name'] !== '' ? $view['name'] : 'حسابك الشخصي';
-        $key = is_string($requestedKey) && str_starts_with($requestedKey, 'linkedin:')
-            ? mb_substr($requestedKey, 0, 120)
-            : 'linkedin:personal';
+        if (is_string($requestedKey) && preg_match('/^linkedin:org:([1-9][0-9]{0,18})$/D', $requestedKey, $match)) {
+            return [$requestedKey, 'LinkedIn · صفحة الشركة رقم '.$match[1]];
+        }
+        $key = app(\App\Modules\LinkedIn\LinkedInCapabilities::class)->personalDestination($ownerId);
+        if ($requestedKey && $requestedKey !== 'linkedin:personal' && $requestedKey !== $key) {
+            throw ValidationException::withMessages(['draft' => 'راجع وجهة LinkedIn.']);
+        }
 
         return [$key, "LinkedIn · {$name}"];
     }
@@ -148,6 +169,7 @@ final class EditDraft
             'draft_id' => $draft->id,
             'revision' => $draft->revision,
             'content' => $draft->content,
+            'attachments' => $draft->attachments,
             'content_hash' => hash('sha256', $draft->content),
             'destination_platform' => $draft->destination_platform ?: 'linkedin',
             'destination_account_key' => $draft->destination_account_key ?: 'mock:linkedin',

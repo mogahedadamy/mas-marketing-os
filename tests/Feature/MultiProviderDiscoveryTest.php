@@ -172,7 +172,7 @@ final class MultiProviderDiscoveryTest extends TestCase
         $view = $management->view($this->owner->id);
         $this->assertSame('openrouter', $view['provider']);
         $this->assertSame('openai/gpt-4o-mini', $view['model']);
-        $this->assertCount(5, $view['providers']);
+        $this->assertCount(6, $view['providers']);
         $this->assertNull(ProviderPolicy::validModel('sk-secret-model'));
         $this->assertNull(ProviderPolicy::validModel('openai/sk-key-inside', 'sk-key-inside'));
     }

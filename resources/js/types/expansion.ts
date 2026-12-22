@@ -94,3 +94,32 @@ export interface PilotChecklistItem {
     ready: boolean;
     detail: string;
 }
+
+export interface ProviderConnectionItem {
+    id: number;
+    label: string;
+    provider_type: string;
+    base_url: string | null;
+    has_key: boolean;
+    default_model: string | null;
+    models: Array<{ id: string; label: string }>;
+    is_active: boolean;
+    revision: number;
+}
+
+export interface DelegationRoleInfo {
+    key: string;
+    label: string;
+    description: string;
+}
+
+export interface AgentModelRouteItem {
+    role_key: string;
+    label: string;
+    description: string;
+    connection_id: number | null;
+    connection_label: string | null;
+    provider_type: string | null;
+    model: string | null;
+    is_enabled: boolean;
+}

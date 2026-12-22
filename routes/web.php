@@ -4,11 +4,13 @@ use App\Http\Controllers\AgencyWorkbenchController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandCatalogController;
 use App\Http\Controllers\BrandMemoryController;
+use App\Http\Controllers\OrchestratorDelegationController;
 use App\Http\Controllers\PlatformAccountController;
 use App\Http\Controllers\ProviderSettingsController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DraftController;
+use App\Http\Controllers\DraftPosterController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LinkedInController;
 use App\Http\Controllers\PublicationController;
@@ -27,6 +29,8 @@ Route::get('/linkedin/callback', [LinkedInController::class, 'callback'])->name(
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/system/readiness', [HealthController::class, 'readiness'])->name('system.readiness');
+    Route::post('/linkedin/media', [\App\Http\Controllers\LinkedInMediaController::class, 'store'])->middleware('throttle:12,1');
+    Route::get('/linkedin/media/{id}', [\App\Http\Controllers\LinkedInMediaController::class, 'show'])->whereNumber('id');
     Route::post('/linkedin/connect', [LinkedInController::class, 'connect'])->middleware('throttle:5,1')->name('linkedin.connect');
     Route::post('/linkedin/disconnect', [LinkedInController::class, 'disconnect'])->name('linkedin.disconnect');
     Route::post('/safety/kill-switch', [SafetyController::class, 'toggleKillSwitch'])->name('safety.kill-switch');
@@ -72,4 +76,10 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/brands/{brand}', [BrandCatalogController::class, 'destroy'])->whereNumber('brand')->name('brands.destroy');
     Route::post('/platforms/accounts', [PlatformAccountController::class, 'store'])->name('platforms.accounts.store');
     Route::delete('/platforms/accounts/{account}', [PlatformAccountController::class, 'destroy'])->whereNumber('account')->name('platforms.accounts.destroy');
+    Route::post('/settings/connections', [OrchestratorDelegationController::class, 'storeConnection'])->name('settings.connections.store');
+    Route::delete('/settings/connections/{connection}', [OrchestratorDelegationController::class, 'destroyConnection'])->whereNumber('connection')->name('settings.connections.destroy');
+    Route::post('/settings/connections/{connection}/models', [OrchestratorDelegationController::class, 'discoverConnectionModels'])->middleware('throttle:20,1')->whereNumber('connection')->name('settings.connections.models');
+    Route::post('/settings/delegation', [OrchestratorDelegationController::class, 'saveRoute'])->name('settings.delegation.save');
+    Route::post('/drafts/{draft}/design-poster', [DraftPosterController::class, 'design'])->whereNumber('draft')->name('drafts.design-poster');
+    Route::get('/drafts/{draft}/poster', [DraftPosterController::class, 'show'])->whereNumber('draft')->name('drafts.poster');
 });

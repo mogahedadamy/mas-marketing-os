@@ -29,6 +29,16 @@ with sync_playwright() as p:
     page.get_by_role("button", name="دخول").click()
     expect(page.get_by_role("heading", name="متابعة العمل")).to_be_visible()
 
+    def responsive(name):
+        for width in (320, 390, 1440):
+            page.set_viewport_size({"width": width, "height": 900})
+            if name != "health":
+                page.get_by_text("تنزيل PDF للمراجعة").first.evaluate("el => el.scrollIntoView({block: 'center'})")
+            page.wait_for_timeout(150)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (name, width)
+            if environ.get("MAS_LI03_CAPTURE"):
+                page.screenshot(path=f"{environ['MAS_LI03_CAPTURE']}/{name}-{width}.png")
+
     # 2. Check LinkedIn capability matrix & Global Kill Switch in settings
     page.get_by_role("button", name="إعدادات الوكالة").click()
     page.get_by_role("button", name="LinkedIn").click()
@@ -36,6 +46,8 @@ with sync_playwright() as p:
     expect(page.get_by_text("نشر منشور نصي رسمي")).to_be_visible()
     expect(page.get_by_text("الأتمتة الجماعية أو التحايل على القيود")).to_be_visible()
 
+    expect(page.get_by_text("صحة اتصال LinkedIn", exact=True)).to_be_visible()
+    responsive("health")
     page.get_by_role("button", name="الأمان والنشر").click()
     expect(page.get_by_text("جاهزية التشغيل والاستضافة")).to_be_visible()
     page.get_by_label("سبب الإيقاف (اختياري)").fill("اختبار الإيقاف الفوري")
@@ -52,11 +64,19 @@ with sync_playwright() as p:
     expect(page.get_by_text("مسودة منشور · نسخة 1")).to_be_visible(timeout=15000)
 
     page.get_by_role("button", name="تعديل / جدولة").click()
+    page.get_by_label("ملف جديد").set_input_files({
+        "name": "demo.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4\n%%EOF"
+    })
+    page.get_by_role("button", name="حفظ في المكتبة").click()
+    page.get_by_label("اختيار من المكتبة").select_option(index=1, timeout=5000)
+    responsive("editor")
     page.get_by_label("نص المنشور").fill("مسودة معدّلة للنسخة الثانية جاهزة للجدولة على LinkedIn.")
     page.get_by_label("موعد الجدولة", exact=False).fill("2027-06-15T14:30")
     page.get_by_role("button", name="حفظ كنسخة جديدة").click()
     expect(page.get_by_text("مسودة منشور · نسخة 2")).to_be_visible()
 
+    expect(page.get_by_text("تنزيل PDF للمراجعة")).to_be_visible()
+    responsive("preview")
     page.get_by_role("button", name="موافقة").click()
     expect(page.get_by_text("بصمة الموافقة:")).to_be_visible()
     page.get_by_role("button", name="تأكيد الجدولة للنسخة المعتمدة").click()

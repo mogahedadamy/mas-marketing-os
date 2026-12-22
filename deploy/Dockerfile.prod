@@ -17,13 +17,14 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git unzip libonig-dev libzip-dev libxml2-dev libsqlite3-dev \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql pdo_sqlite mbstring pcntl zip opcache \
+    && printf "upload_max_filesize=25M\npost_max_size=30M\nmemory_limit=256M\nmax_execution_time=90\n" > /usr/local/etc/php/conf.d/mas-uploads.ini \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 COPY composer.json composer.lock ./
 RUN composer install --no-interaction --prefer-dist --no-dev --no-scripts --optimize-autoloader
 COPY . .
 COPY --from=assets /app/public/build /app/public/build
-RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/backups bootstrap/cache \
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/backups storage/app/private/li03 storage/app/private/posters bootstrap/cache \
     && composer dump-autoload --no-dev --optimize --classmap-authoritative \
     && php artisan package:discover --ansi \
     && chown -R www-data:www-data storage bootstrap/cache

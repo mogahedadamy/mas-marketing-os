@@ -155,12 +155,16 @@ final class LinkedInPublishingAndAnalyticsTest extends TestCase
         $this->assertSame('failed', $pub401->fresh()->status);
         $this->assertSame('unauthorized', $pub401->fresh()->failure_code);
 
+        $this->assertFalse(app(\App\Modules\LinkedIn\LinkedInCapabilities::class)->canPublish($owner->id)['allowed']);
+        $this->configureLinkedIn($owner, ['openid', 'profile', 'w_member_social'], true);
         // 403 -> terminal failed (forbidden)
         $pub403 = $this->queuedExternalPublication($owner, 'Post 403');
         app(PublicationWorker::class)->execute($pub403->id);
         $this->assertSame('failed', $pub403->fresh()->status);
         $this->assertSame('forbidden', $pub403->fresh()->failure_code);
 
+        $this->assertFalse(app(\App\Modules\LinkedIn\LinkedInCapabilities::class)->canPublish($owner->id)['allowed']);
+        $this->configureLinkedIn($owner, ['openid', 'profile', 'w_member_social'], true);
         // 429 -> scheduled retry respecting Retry-After
         $pub429 = $this->queuedExternalPublication($owner, 'Post 429');
         app(PublicationWorker::class)->execute($pub429->id);
@@ -257,6 +261,95 @@ final class LinkedInPublishingAndAnalyticsTest extends TestCase
         $this->assertDatabaseCount('post_analytics_snapshots', 2);
     }
 
+    public function test_progressive_consent_preserves_identity_then_delivers_once(): void
+    {
+        Queue::fake();
+        $owner = $this->owner();
+        $this->configureLinkedIn($owner, ['openid', 'profile'], true, true);
+        $this->actingAs($owner);
+        $token = ['access_token' => 'fake-token', 'expires_in' => 3600];
+        $scope = 'openid profile w_member_social';
+        Http::fake([
+            'https://www.linkedin.com/oauth/v2/accessToken' => Http::sequence()
+                ->push($token)->push($token + ['scope' => $scope])->push($token),
+            'https://www.linkedin.com/oauth/v2/introspectToken' => Http::sequence()
+                ->push(['active' => true])->push(['active' => true, 'scope' => 'openid,profile,w_member_social']),
+            'https://api.linkedin.com/v2/userinfo' => Http::sequence()
+                ->push(['sub' => 'founder-sub-42'])->push(['sub' => 'stranger'])->push(['sub' => 'founder-sub-42']),
+            'https://api.linkedin.com/rest/posts' => Http::response('', 201, ['x-restli-id' => 'urn:li:share:789']),
+        ]);
+        $before = DB::table('linkedin_connections')->value('access_token');
+        foreach ([false, false, true] as $success) {
+            $url = $this->post('/linkedin/connect', ['purpose' => 'publish'], ['X-Inertia' => 'true'])
+                ->assertStatus(409)->headers->get('X-Inertia-Location');
+            $this->withCookie(config('session.cookie'), session()->getId());
+            parse_str(parse_url($url, PHP_URL_QUERY), $params);
+            $this->assertSame($scope, $params['scope']);
+            $response = $this->get('/linkedin/callback?code=abc&state='.$params['state']);
+            if (! $success) {
+                $response->assertSessionHasErrors('linkedin');
+                $this->assertSame($before, DB::table('linkedin_connections')->value('access_token'));
+            } else {
+                $response->assertSessionHas('success');
+            }
+        }
+        $pub = $this->queuedExternalPublication($owner, 'أهلاً #API (C++) https://example.org/a_b');
+        app(PublicationWorker::class)->execute($pub->id);
+        app(PublicationWorker::class)->execute($pub->id);
+        Http::assertSentCount(9);
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/rest/posts') && $r['commentary'] === 'أهلاً \#API \(C++\) https://example.org/a\_b');
+        $this->assertSame('urn:li:share:789', $pub->fresh()->external_post_id);
+    }
+
+    public function test_private_media_failure_never_downgrades_to_text_and_page_requires_admin(): void
+    {
+        Queue::fake();
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $owner = $this->owner();
+        $this->configureLinkedIn($owner, ['openid', 'profile', 'w_organization_social', 'rw_organization_admin'], true);
+        config(['linkedin.pages_enabled' => true]);
+        $pdf = \Illuminate\Http\UploadedFile::fake()->createWithContent('test.pdf', "%PDF-1.4\n%%EOF");
+        $this->actingAs($owner)->post('/linkedin/media', ['file' => $pdf])->assertSessionHasNoErrors();
+        $id = DB::table('linkedin_media')->value('id');
+        $this->get("/linkedin/media/$id")->assertOk();
+        $admin = ['elements' => [['organization' => 'urn:li:organization:123', 'role' => 'ADMINISTRATOR', 'state' => 'APPROVED']]];
+        Http::fake([
+            'https://api.linkedin.com/rest/organizationAcls*' => Http::sequence()->push(['elements' => []])->push($admin)->push($admin)->push($admin),
+            'https://api.linkedin.com/rest/documents?action=*' => Http::response(['value' => [
+                'document' => 'urn:li:document:doc1', 'uploadUrl' => 'https://www.linkedin.com/dms-uploads/fixture',
+            ]]),
+            'https://www.linkedin.com/dms-uploads/fixture' => Http::response('', 201),
+            'https://api.linkedin.com/rest/documents/*' => Http::sequence()->push(['status' => 'PROCESSING_FAILED'])->push(['status' => 'AVAILABLE']),
+            'https://api.linkedin.com/rest/posts' => Http::response('', 201, ['x-restli-id' => 'urn:li:share:123']),
+        ]);
+        foreach (['failed', 'failed', 'published'] as $status) {
+            $draft = $this->approvedExternalDraft($owner, null, 'صفحة الشركة', [$id], 'linkedin:org:123');
+            $this->post("/drafts/{$draft->id}/schedule", ['revision' => $draft->revision])->assertSessionHasNoErrors();
+            $pub = Publication::where('draft_id', $draft->id)->firstOrFail();
+            app(PublicationWorker::class)->execute($pub->id);
+            $this->assertSame($status, $pub->fresh()->status);
+        }
+        Http::assertSentCount(11);
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/rest/posts') && $r['author'] === 'urn:li:organization:123'
+            && $r['content']['media']['id'] === 'urn:li:document:doc1');
+        Http::assertNotSent(fn ($r) => $r->method() === 'PUT' && $r->hasHeader('Authorization'));
+    }
+
+    public function test_new_authorization_invalidates_queued_approval_even_with_same_display_name(): void
+    {
+        Queue::fake();
+        Http::fake();
+        $owner = $this->owner();
+        $this->configureLinkedIn($owner, ['openid', 'profile', 'w_member_social'], true);
+        $pub = $this->queuedExternalPublication($owner, 'لا ترسل هذه النسخة لحساب آخر');
+        DB::table('linkedin_connections')->where('user_id', $owner->id)->update([
+            'identity' => Crypt::encrypt(['sub' => 'different-member', 'name' => 'Founder']),
+        ]);
+        app(PublicationWorker::class)->execute($pub->id);
+        $this->assertSame('approval_mismatch', $pub->fresh()->failure_code);
+        Http::assertNothingSent();
+    }
+
     private function owner(): User
     {
         return User::query()->create([
@@ -287,7 +380,7 @@ final class LinkedInPublishingAndAnalyticsTest extends TestCase
         ]], ['user_id'], ['identity', 'granted_scopes', 'access_token', 'expires_at']);
     }
 
-    private function approvedExternalDraft(User $owner, ?string $scheduledFor = null, string $content = 'Official LinkedIn post body'): Draft
+    private function approvedExternalDraft(User $owner, ?string $scheduledFor = null, string $content = 'Official LinkedIn post body', array $media = [], string $target = 'linkedin:personal'): Draft
     {
         $conversation = $owner->conversations()->create(['title' => 'LinkedIn Post']);
         $run = app(SubmitWork::class)->submit($conversation, 'Write a LinkedIn post');
@@ -298,7 +391,8 @@ final class LinkedInPublishingAndAnalyticsTest extends TestCase
             'revision' => $draft->revision,
             'content' => $content,
             'execution_mode' => 'linkedin_api',
-            'destination_account_key' => 'linkedin:personal',
+            'destination_account_key' => $target,
+            'media' => $media,
             'scheduled_for' => $scheduledFor,
             'schedule_timezone' => 'UTC',
         ])->assertRedirect();

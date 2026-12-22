@@ -27,6 +27,11 @@ final class DraftDecisions
 
             $this->requirePending($draft);
 
+            if ($draft->execution_mode === 'linkedin_api'
+                && ! str_starts_with((string) $draft->destination_account_key, 'linkedin:org:')
+                && $draft->destination_account_key !== app(\App\Modules\LinkedIn\LinkedInCapabilities::class)->personalDestination($ownerId)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['draft' => 'تغيّر الحساب. أعد اختيار الوجهة واحفظ نسخة جديدة.']);
+            }
             $hash = $this->fingerprint->calculate($draft, $ownerId);
             $draft->update([
                 'status' => 'approved',

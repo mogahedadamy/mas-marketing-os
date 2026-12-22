@@ -3,7 +3,6 @@ import { Menu, PanelLeft, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { ConversationChat } from '../components/ConversationChat';
 import { ExecutionMode } from '../components/ExecutionMode';
-import { FlashNotice } from '../components/FlashNotice';
 import { KillSwitchBanner } from '../components/KillSwitchBanner';
 import { Sidebar } from '../components/Sidebar';
 import { WorkflowPanel } from '../components/WorkflowPanel';
@@ -12,6 +11,7 @@ import type { DashboardProps } from '../types/agency';
 import { defaultSafetyStatus } from '../types/publishing';
 import { emptyBrand, emptyProvider } from '../types/settings';
 import { SettingsDialog } from '../components/settings/SettingsDialog';
+import { ToastStack } from '../components/ToastStack';
 
 export default function Dashboard({
     conversations,
@@ -28,6 +28,8 @@ export default function Dashboard({
     departments = [],
     communityItems = [],
     providerSettings = emptyProvider,
+    providerConnections = [],
+    agentRoutes = [],
     safety = defaultSafetyStatus,
     publications = [],
     analytics,
@@ -61,7 +63,6 @@ export default function Dashboard({
                     </div>
                 </header>
                 <KillSwitchBanner safety={safety} />
-                <FlashNotice flash={flash} />
                 {openingConversation ? (
                     <main className="chat-column" aria-busy="true">
                         <div className="empty-chat" role="status">جاري فتح المحادثة...</div>
@@ -90,11 +91,14 @@ export default function Dashboard({
                     platforms={platforms}
                     platformAccounts={platformAccounts}
                     provider={providerSettings}
+                    providerConnections={providerConnections}
+                    agentRoutes={agentRoutes}
                     safety={safety}
                     readiness={systemReadiness}
                     onClose={() => setSettingsOpen(false)}
                 />
             )}
+            <ToastStack flash={flash} />
         </div>
     );
 }

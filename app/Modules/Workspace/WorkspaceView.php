@@ -19,7 +19,9 @@ use App\Modules\BrandMemory\BrandMemory;
 use App\Modules\Operations\SystemReadiness;
 use App\Modules\Platforms\PlatformAccountService;
 use App\Modules\Platforms\PlatformRegistry;
+use App\Modules\Providers\ProviderConnectionVault;
 use App\Modules\Providers\ProviderManagement;
+use App\Modules\Providers\RoleModelRouter;
 use App\Modules\Publishing\PublicationHistory;
 use App\Modules\Safety\GlobalKillSwitch;
 use App\Models\DraftVersion;
@@ -34,6 +36,8 @@ final class WorkspaceView
         private readonly BrandCatalog $brands,
         private readonly ConversationMemory $memory,
         private readonly ProviderManagement $providers,
+        private readonly ProviderConnectionVault $connectionVault,
+        private readonly RoleModelRouter $roleRouter,
         private readonly LinkedInConnection $linkedin,
         private readonly PlatformRegistry $platforms,
         private readonly PlatformAccountService $platformAccounts,
@@ -71,6 +75,10 @@ final class WorkspaceView
             'departments' => DepartmentCatalog::all(),
             'communityItems' => $this->community->recent($owner->id, 15),
             'providerSettings' => $this->providers->view($owner->id),
+            'providerConnections' => $this->connectionVault->list($owner->id),
+            'delegationRoles' => RoleModelRouter::roles(),
+            'agentRoutes' => $this->roleRouter->list($owner->id),
+            'mediaLibrary' => app(\App\Modules\LinkedIn\MediaLibrary::class)->items($owner->id),
             'linkedin' => $this->linkedin->view($owner->id),
             'safety' => $this->killSwitch->view($owner->id),
             'publications' => $this->publications->recent($owner->id, 25),
@@ -116,6 +124,15 @@ final class WorkspaceView
             'drafts' => $drafts->map(fn (Draft $draft) => [
                 'id' => $draft->id,
                 'content' => $draft->content,
+                'caption' => $draft->caption,
+                'hashtags' => $draft->hashtags ?? [],
+                'attachments' => array_map(fn ($item) => ['id' => $item['id'], 'mime' => $item['mime']], $draft->attachments ?? []),
+                'poster_url' => $draft->poster_path ? "/drafts/{$draft->id}/poster?v=".urlencode(basename($draft->poster_path)) : null,
+                'poster_dimensions' => $draft->poster_dimensions,
+                'poster_design_type' => $draft->poster_design_type,
+                'poster_language' => $draft->poster_language,
+                'poster_source' => $draft->poster_source,
+                'poster_model' => $draft->poster_model,
                 'run_id' => $draft->pipeline_run_id,
                 ...$this->provenance($draft->run),
                 'status' => $draft->status,

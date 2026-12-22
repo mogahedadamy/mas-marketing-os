@@ -76,6 +76,48 @@ final class ProviderModelDiscovery
         ];
     }
 
+    /** @return array{provider: string, models: list<array{id: string, label: string}>, source: string, message: string} */
+    public function discoverForEndpoint(int $ownerId, string $provider, #[\SensitiveParameter] string $key, ?string $baseUrl = null): array
+    {
+        if (! ProviderCatalog::isSupported($provider)) {
+            throw ValidationException::withMessages(['provider' => 'مزوّد الذكاء الاصطناعي غير مدعوم.']);
+        }
+        $fallback = ProviderCatalog::fallbackModels($provider);
+        if ($this->killSwitch->isPaused($ownerId)) {
+            return $this->fallbackResult($provider, $fallback, GlobalKillSwitch::PAUSED_MESSAGE);
+        }
+        $endpoint = $provider === 'openai_compatible'
+            ? SafeExternalUrl::validateHttpsBaseUrl((string) $baseUrl).'/models'
+            : ProviderCatalog::modelsEndpoint($provider);
+
+        try {
+            $response = $this->requestModels($provider, $key, $endpoint);
+        } catch (Throwable) {
+            return $this->fallbackResult($provider, $fallback, 'تعذّر الاتصال بالمزوّد حالياً. يمكنك الاختيار من القائمة الافتراضية أو إدخال المعرّف يدوياً.');
+        }
+
+        if (in_array($response->status(), [401, 403], true)) {
+            throw ValidationException::withMessages([
+                'api_key' => 'رفض المزوّد المفتاح ('.$response->status().'). تأكد من صحة المفتاح ونوع المزوّد المختار.',
+            ]);
+        }
+        if (! $response->successful()) {
+            return $this->fallbackResult($provider, $fallback, 'لم يُعِد المزوّد قائمة النماذج (HTTP '.$response->status().').');
+        }
+
+        $models = $this->parseModels($provider, $response->json(), $key);
+        if ($models === []) {
+            return $this->fallbackResult($provider, $fallback, 'لم يُعثر على نماذج متاحة في الاستجابة. تم عرض القائمة الافتراضية.');
+        }
+
+        return [
+            'provider' => $provider,
+            'models' => $models,
+            'source' => 'live',
+            'message' => 'تم جلب '.count($models).' نموذجاً متاحاً من الاتصال.',
+        ];
+    }
+
     private function resolveKey(int $ownerId, string $provider, #[\SensitiveParameter] ?string $providedKey): ?string
     {
         if ($providedKey !== null && $providedKey !== '') {
@@ -99,9 +141,9 @@ final class ProviderModelDiscovery
         }
     }
 
-    private function requestModels(string $provider, #[\SensitiveParameter] string $key): Response
+    private function requestModels(string $provider, #[\SensitiveParameter] string $key, ?string $endpointOverride = null): Response
     {
-        $endpoint = ProviderCatalog::modelsEndpoint($provider);
+        $endpoint = $endpointOverride ?? ProviderCatalog::modelsEndpoint($provider);
         $client = Http::acceptJson()
             ->withoutRedirecting()
             ->withOptions(['verify' => true])
@@ -131,11 +173,13 @@ final class ProviderModelDiscovery
             'anthropic' => $this->parseSimpleList($payload, 'display_name'),
             'openrouter' => $this->parseOpenRouter($payload),
             'groq' => $this->parseGroq($payload),
+            'openai_compatible' => $this->parseCompatible($payload),
             default => [],
         };
 
         $clean = [];
         $seen = [];
+        $limit = $provider === 'openai_compatible' ? 80 : 60;
         foreach ($items as $item) {
             $id = ProviderPolicy::validModel($item['id'], $key);
             if ($id === null || isset($seen[$id])) {
@@ -149,7 +193,29 @@ final class ProviderModelDiscovery
             $clean[] = ['id' => $id, 'label' => mb_substr($label, 0, 80)];
         }
 
-        return array_slice($clean, 0, 60);
+        return array_slice($clean, 0, $limit);
+    }
+
+    /** @return list<array{id: string, label: string}> */
+    private function parseCompatible(array $payload): array
+    {
+        $rows = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+        $excluded = ['whisper', 'tts', 'embedding', 'moderation', 'audio-'];
+        $models = [];
+        foreach ($rows as $row) {
+            $id = is_string($row['id'] ?? null) ? $row['id'] : '';
+            if ($id === '' || $this->containsAny(strtolower($id), $excluded)) {
+                continue;
+            }
+            $label = is_string($row['name'] ?? null) ? $row['name']
+                : (is_string($row['display_name'] ?? null) ? $row['display_name'] : $id);
+            $models[] = ['id' => $id, 'label' => $label];
+            if (count($models) >= 80) {
+                break;
+            }
+        }
+
+        return $models;
     }
 
     /** @return list<array{id: string, label: string}> */

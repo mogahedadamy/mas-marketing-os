@@ -14,7 +14,7 @@ final class LinkedInController
     public function connect(Request $request, LinkedInConnection $connection): Response
     {
         try {
-            return Inertia::location($connection->begin($request->user()->id, $request->session()->getId()));
+            return Inertia::location($connection->begin($request->user()->id, $request->session()->getId(), $request->input('purpose', 'identity')));
         } catch (Throwable) {
             return $this->failure();
         }
@@ -32,7 +32,7 @@ final class LinkedInController
         }
         try {
             if ($connection->finish($request->user()->id, $request->session()->getId(), $query)) {
-                return redirect()->route('dashboard')->with('success', 'تم ربط هوية LinkedIn دون صلاحيات نشر.')
+                return redirect()->route('dashboard')->with('success', 'تم التحقق من الهوية. راجع الصلاحيات في مركز الاتصال.')
                     ->header('Referrer-Policy', 'no-referrer');
             }
         } catch (Throwable) {
@@ -51,7 +51,7 @@ final class LinkedInController
 
     private function failure(): RedirectResponse
     {
-        $message = 'تعذّر ربط LinkedIn. راجع الإعدادات ثم ابدأ الربط من جديد.';
+        $message = 'تعذّر ربط LinkedIn. لم يُحفظ اتصال جديد. راجع الحساب والصلاحيات والإيقاف العام.';
 
         return redirect()->route('dashboard')->withErrors(['linkedin' => $message])
             ->with('error', $message)->header('Referrer-Policy', 'no-referrer');

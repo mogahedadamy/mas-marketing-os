@@ -48,7 +48,7 @@ final class SchedulePublication
                 if ($this->killSwitch->isPaused($ownerId)) {
                     throw ValidationException::withMessages(['draft' => GlobalKillSwitch::PAUSED_MESSAGE]);
                 }
-                $check = $this->capabilities->canPublish($ownerId);
+                $check = $this->capabilities->canPublish($ownerId, (string) $draft->destination_account_key);
                 if (! $check['allowed']) {
                     throw ValidationException::withMessages(['draft' => $check['reason']]);
                 }

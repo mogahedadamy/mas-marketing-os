@@ -62,7 +62,14 @@ final class CompleteAiStage
         if ($this->validator->validate(AiStage::Write, $writer->output)['draft'] !== $reviewedDraft) {
             throw new AiFailure(AiFailure::SKILL);
         }
-        $run->draft()->create(['content' => $reviewedDraft, 'revision' => 1, 'status' => 'pending']);
+        $copy = \App\Modules\Agency\MarketingCopyFormatter::extract($reviewedDraft);
+        $run->draft()->create([
+            'content' => $reviewedDraft,
+            'caption' => $copy['caption'],
+            'hashtags' => $copy['hashtags'],
+            'revision' => 1,
+            'status' => 'pending',
+        ]);
         $this->finish($run, 'أنجز الفريق الخطة والكتابة والمراجعة النصية. المسودة بانتظار قرارك. لم يحدث أي نشر.', 'content');
     }
 

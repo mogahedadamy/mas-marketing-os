@@ -14,7 +14,11 @@ final class DraftController
     {
         $data = $request->validate([
             'revision' => ['required', 'integer', 'min:1', 'max:2147483647'],
+            'media' => ['sometimes', 'array', 'max:10'],
+            'media.*' => ['integer', 'min:1', 'distinct'],
             'content' => ['required', 'string', 'max:5000'],
+            'caption' => ['nullable', 'string', 'max:2200'],
+            'hashtags' => ['nullable'],
             'destination_platform' => ['nullable', 'string', 'in:linkedin,x,instagram,facebook'],
             'execution_mode' => ['nullable', 'in:mock,linkedin_api,manual'],
             'destination_account_key' => ['nullable', 'string', 'max:120'],
