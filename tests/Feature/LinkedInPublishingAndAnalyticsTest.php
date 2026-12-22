@@ -335,6 +335,21 @@ final class LinkedInPublishingAndAnalyticsTest extends TestCase
         Http::assertNotSent(fn ($r) => $r->method() === 'PUT' && $r->hasHeader('Authorization'));
     }
 
+    public function test_new_authorization_invalidates_queued_approval_even_with_same_display_name(): void
+    {
+        Queue::fake();
+        Http::fake();
+        $owner = $this->owner();
+        $this->configureLinkedIn($owner, ['openid', 'profile', 'w_member_social'], true);
+        $pub = $this->queuedExternalPublication($owner, 'لا ترسل هذه النسخة لحساب آخر');
+        DB::table('linkedin_connections')->where('user_id', $owner->id)->update([
+            'identity' => Crypt::encrypt(['sub' => 'different-member', 'name' => 'Founder']),
+        ]);
+        app(PublicationWorker::class)->execute($pub->id);
+        $this->assertSame('approval_mismatch', $pub->fresh()->failure_code);
+        Http::assertNothingSent();
+    }
+
     private function owner(): User
     {
         return User::query()->create([

@@ -24,7 +24,7 @@ export function DraftEditorForm({ draft, defaultTimezone, canExternalPublish, on
         content: draft.content,
         destination_platform: initialPlatform,
         execution_mode: draft.execution_mode ?? 'mock',
-        destination_account_key: draft.destination_account_key ?? `mock:${initialPlatform}`,
+        destination_account_key: draft.destination_account_key?.startsWith('linkedin:personal:') ? 'linkedin:personal' : draft.destination_account_key ?? `mock:${initialPlatform}`,
         scheduled_for: '',
         schedule_timezone: draft.schedule_timezone ?? defaultTimezone ?? 'UTC',
         change_note: '',

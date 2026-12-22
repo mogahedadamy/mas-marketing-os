@@ -148,10 +148,10 @@ final class EditDraft
         if (is_string($requestedKey) && preg_match('/^linkedin:org:([1-9][0-9]{0,18})$/D', $requestedKey, $match)) {
             return [$requestedKey, 'LinkedIn · صفحة الشركة رقم '.$match[1]];
         }
-        if ($requestedKey && $requestedKey !== 'linkedin:personal') {
+        $key = app(\App\Modules\LinkedIn\LinkedInCapabilities::class)->personalDestination($ownerId);
+        if ($requestedKey && $requestedKey !== 'linkedin:personal' && $requestedKey !== $key) {
             throw ValidationException::withMessages(['draft' => 'راجع وجهة LinkedIn.']);
         }
-        $key = 'linkedin:personal';
 
         return [$key, "LinkedIn · {$name}"];
     }

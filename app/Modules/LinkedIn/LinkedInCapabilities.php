@@ -74,15 +74,25 @@ final class LinkedInCapabilities
         ];
     }
 
+    public function personalDestination(int $owner): string
+    {
+        $author = $this->credentialsForAuthorizedCall($owner)['author_urn'] ?? 'unlinked';
+
+        return 'linkedin:personal:'.hash_hmac('sha256', $author, config('app.key'));
+    }
+
     public function canPublish(int $ownerId, string $destination = 'linkedin:personal'): array
     {
         $state = $this->connectionState($ownerId);
+        if (! $state['connected']) {
+            return $this->evaluatePublish($state, $this->killSwitch->isPaused($ownerId));
+        }
         $page = preg_match('/^linkedin:org:[1-9][0-9]{0,18}$/D', $destination);
         if ($page && config('linkedin.pages_enabled') === true
             && ! array_diff(['w_organization_social', 'rw_organization_admin'], $state['scopes'])) {
             return $this->evaluatePublish($state, $this->killSwitch->isPaused($ownerId), true);
         }
-        if ($destination !== 'linkedin:personal') {
+        if ($destination !== 'linkedin:personal' && $destination !== $this->personalDestination($ownerId)) {
             return ['allowed' => false, 'code' => 'page_permission', 'reason' => 'راجع صلاحية الصفحة والوجهة.'];
         }
 
