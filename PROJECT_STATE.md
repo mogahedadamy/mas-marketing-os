@@ -1,5 +1,16 @@
 # الحالة الحالية — MAS Marketing OS
 
+## 2026-12-22 — D-023، تشخيص الأخطاء الآمن وخزنة Token Router وتوزيع المودلات واستوديو البوسترات (AGY)
+[دليل التفويض والبوسترات](docs/DELEGATION_AND_POSTERS.md). حُجز رقم `D-022` لالتزام `01821a2` الخاص بـ **LI-03** (الذي أُبقي دون مساس)، فسُجّلت هذه الدفعة برقم **`D-023`** ورُفعت فورًا على `codex/foundation-01` (`12abcd9` التشخيص الآمن وخزينة الاتصالات و`SafeExternalUrl` وموزّع الأدوار الستة وترحيل `000012`، `6674707` فريق التصميم الجرافيكي واستوديو البوسترات و`ImageGenerationGateway` والكابشن/الهاشتاجات، `4b12759` واجهات الخزينة ومصفوفة التوزيع واستوديو البوستر و`ToastStack` بعد إزالة تكرار `FlashNotice` وتحديث توقعي `503` في الاختبارات). لا دمج إلى `main` التزامًا بقيد `D-022 / LI-03` حتى موافقة المالك.
+- **الاختبارات والتحقق الفعلي:**
+  - `php -l`: **202 ملف PHP** بلا أخطاء.
+  - SQLite PHPUnit: **155 passed (1508 assertions)، 0 failed، 3 skipped** (اختبارات التزامن الخاصة بـ MySQL).
+  - **MySQL 8.4.13** (Docker معزول `mas_foundation_test` / `mas_ci`): **28 passed (278 assertions)، 0 failed، 0 skipped** لملفات `OrchestratorDelegationAndErrorsTest` و`PosterDesignAndFinalPostTest` و`MultiProviderDiscoveryTest` و`AgencyDepartmentsAndCommunityTest` و`MultiBrandAndPlatformsTest` و`OperationsAndBackupTest` و`MySqlConcurrentAiTest` و`MySqlConcurrentPublishingTest`.
+  - `npm run typecheck` و`npm run build`: نجحا (`vite` 2185 وحدة مع `IBM Plex Sans Arabic` محليًا).
+  - اختبارات Chromium الأربعة (`ai_ui_smoke.py`، `smoke.py`، `li02_ui_smoke.py`، وفحص واجهة `D-023` للخزينة والمصفوفة وإنتاج البوستر `naturalWidth > 0` و`.toast-card`): نجحت جميعًا على `1440/390/320px` بصفر طلبات خارجية وصفر أخطاء صفحة وصفر تمرير أفقي.
+- **جودة الكود (`mas-refactoring`):** جميع الملفات المعدّلة والجديدة ضمن الحدود (أكبر PHP: `ProviderModelDiscovery.php` بـ `349` سطرًا؛ أكبر TSX: `DraftCard.tsx` بـ `187` سطرًا).
+- **المسار التالي في الطابور:** **`LI-03` (`D-022`)** وفق [docs/LI03_AGY_AR.md](docs/LI03_AGY_AR.md) بدءًا بإصلاح طلب إذن النشر الشخصي (`w_member_social`)، أو دمج `D-023` إلى `main` فور موافقة المالك الصريحة.
+
 ## 2026-12-22 — D-022 / LI-03، معتمد للتنفيذ بواسطة AGY
 [التكليف الحالي](docs/LI03_AGY_AR.md). الأولوية لإكمال إذن النشر الشخصي وإثبات المسار بمحاكاة. نقطة الفحص 66747070. تحديث توثيقي، بانتظار استلام AGY. لا تغيير في الكود أو التشغيل الحي.
 

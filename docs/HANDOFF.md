@@ -2,6 +2,12 @@
 
 يسجل CTO وكل مدير مخرجاته بعد انتهاء دورة أو توقف. يضاف آخر تسليم أعلى السجل. يجب أن يبقى PROJECT_STATE.md متوافقًا معه.
 
+## 2026-12-22 — D-023، تشخيص الأخطاء الآمن وخزنة Token Router وتوزيع المودلات واستوديو البوسترات — AGY
+- [دليل التفويض والبوسترات](DELEGATION_AND_POSTERS.md). الرفع الفوري على `codex/foundation-01` (بعد إعادة التأسيس النظيف فوق `01821a2` للحفاظ على `D-022 / LI-03` دون مساس): `12abcd9` (تصنيف `AiFailure`، `SafeExternalUrl`، `ProviderConnectionVault` مع `openai_compatible`/Token Router، `RoleModelRouter` لـ 6 أدوار، `OrchestratorDelegationController`، ترحيل `000012`، وتحديث `WorkspaceBackup`)، `6674707` (`MarketingCopyFormatter`، `LocalPosterRenderer`، `ImageGenerationGateway`، `PosterDesignerService`، `DraftPosterController` مع Sandbox CSP/`nosniff`)، `4b12759` (`ToastStack` كمصدر وحيد للإشعارات، `ConnectionVaultSection`، `DelegationMatrixSection`، `PosterDesignForm`، تحديث `SettingsDialog` و`DraftCard` و`Dashboard`، ومواءمة توقعي `503` في `AiPipelineWorkflowTest` و`ProviderBudgetTest`).
+- التحقق الفعلي: `php -l` (**202 ملفًا**)، SQLite PHPUnit (**155 passed / 1508 assertions / 0 failed / 3 MySQL skipped**)، **MySQL 8.4.13** (**28 passed / 278 assertions / 0 failed / 0 skipped**)، `npm run typecheck` و`npm run build` (`vite` 2185 وحدة)، وChromium الأربعة (`ai_ui_smoke.py`، `smoke.py`، `li02_ui_smoke.py`، وفحص واجهة `D-023`) على `1440/390/320px` بصفر طلبات خارجية وصفر أخطاء صفحة.
+- أحجام الكود (`mas-refactoring`): أكبر ملف PHP `ProviderModelDiscovery.php` (`349` سطرًا)، أكبر ملف TSX `DraftCard.tsx` (`187` سطرًا).
+- **ملاحظة الدمج:** لم يُنفّذ دمج إلى `main` التزامًا بقيد `01821a2` (`D-022 / LI-03`). الخطوة التالية: موافقة المالك الصريحة للدمج إلى `main` (لتحديث الخادم بأمر `sudo bash /opt/mas-marketing-os/deploy/update-vps.sh`) أو البدء مباشرةً في **`LI-03` (`D-022`)**.
+
 ## 2026-12-22 — D-022 / LI-03، معتمد للتنفيذ بواسطة AGY
 [التكليف الحالي](LI03_AGY_AR.md). الأولوية لإكمال إذن النشر الشخصي وإثبات المسار بمحاكاة. نقطة الفحص 66747070. تحديث توثيقي، بانتظار استلام AGY. لا تغيير في الكود أو التشغيل الحي.
 
