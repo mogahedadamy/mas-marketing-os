@@ -25,6 +25,8 @@ final class WorkspaceBackup
         'brands',
         'platform_accounts',
         'provider_settings',
+        'ai_provider_connections',
+        'agent_model_routes',
         'provider_monthly_usage',
         'linkedin_connections',
         'conversations',

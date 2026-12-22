@@ -64,6 +64,17 @@ final class ProviderCatalog
                 ['id' => 'mixtral-8x7b-32768', 'label' => 'Mixtral 8x7B'],
             ],
         ],
+        'openai_compatible' => [
+            'id' => 'openai_compatible',
+            'label' => 'مُوجّه مخصص (Token Router / OpenAI-Compatible)',
+            'key_placeholder' => 'tr-... أو sk-...',
+            'models_endpoint' => '',
+            'fallback_models' => [
+                ['id' => 'openai/gpt-4o-mini', 'label' => 'openai/gpt-4o-mini'],
+                ['id' => 'anthropic/claude-sonnet-4', 'label' => 'anthropic/claude-sonnet-4'],
+                ['id' => 'google/gemini-2.5-flash', 'label' => 'google/gemini-2.5-flash'],
+            ],
+        ],
     ];
 
     /** @return list<string> */

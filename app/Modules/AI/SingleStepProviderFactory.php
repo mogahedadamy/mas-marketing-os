@@ -11,13 +11,16 @@ use Laravel\Ai\Contracts\Providers\TextProvider;
 use Laravel\Ai\Gateway\Anthropic\AnthropicGateway;
 use Laravel\Ai\Gateway\Gemini\GeminiGateway;
 use Laravel\Ai\Gateway\Groq\GroqGateway;
+use Laravel\Ai\Gateway\OpenAiCompatible\OpenAiCompatibleGateway;
 use Laravel\Ai\Gateway\OpenRouter\OpenRouterGateway;
 use Laravel\Ai\Providers\AnthropicProvider;
 use Laravel\Ai\Providers\GeminiProvider;
 use Laravel\Ai\Providers\GroqProvider;
+use Laravel\Ai\Providers\OpenAiCompatibleProvider;
 use Laravel\Ai\Providers\OpenAiProvider;
 use Laravel\Ai\Providers\OpenRouterProvider;
 use Laravel\Ai\Providers\Provider;
+use App\Modules\Providers\SafeExternalUrl;
 
 /** Builds single-step, non-retrying, redirect-free SDK adapters for supported providers. */
 final class SingleStepProviderFactory
@@ -25,7 +28,7 @@ final class SingleStepProviderFactory
     public function __construct(private readonly Dispatcher $events) {}
 
     /** @return array{0: StepTextGateway, 1: TextProvider} */
-    public function make(string $provider, #[\SensitiveParameter] string $key): array
+    public function make(string $provider, #[\SensitiveParameter] string $key, ?string $baseUrl = null): array
     {
         return match ($provider) {
             'openai' => $this->openAi($key),
@@ -33,8 +36,42 @@ final class SingleStepProviderFactory
             'anthropic' => $this->anthropic($key),
             'openrouter' => $this->openRouter($key),
             'groq' => $this->groq($key),
+            'openai_compatible' => $this->openAiCompatible($key, (string) $baseUrl),
             default => throw new AiFailure(AiFailure::INVALID),
         };
+    }
+
+    /** @return array{0: StepTextGateway, 1: TextProvider} */
+    private function openAiCompatible(#[\SensitiveParameter] string $key, string $baseUrl): array
+    {
+        $safeBase = SafeExternalUrl::validateHttpsBaseUrl($baseUrl);
+        $gateway = new class($this->events, $safeBase) extends OpenAiCompatibleGateway
+        {
+            public function __construct(Dispatcher $events, private readonly string $safeBase)
+            {
+                parent::__construct($events);
+            }
+
+            protected function client(Provider $provider, ?int $timeout = null): PendingRequest
+            {
+                return Http::baseUrl($this->safeBase)
+                    ->acceptJson()
+                    ->withToken($provider->providerCredentials()['key'])
+                    ->withOptions(['allow_redirects' => false, 'verify' => true])
+                    ->connectTimeout(5)->timeout($timeout ?? 20)
+                    ->throw();
+            }
+
+            protected function withErrorHandling(string $providerName, Closure $callback): mixed
+            {
+                return $callback();
+            }
+        };
+        $sdkProvider = new OpenAiCompatibleProvider([
+            'name' => 'openai_compatible', 'driver' => 'openai_compatible', 'key' => $key, 'url' => $safeBase,
+        ], $this->events);
+
+        return [$gateway, $sdkProvider];
     }
 
     /** @return array{0: StepTextGateway, 1: TextProvider} */

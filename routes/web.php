@@ -4,6 +4,7 @@ use App\Http\Controllers\AgencyWorkbenchController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandCatalogController;
 use App\Http\Controllers\BrandMemoryController;
+use App\Http\Controllers\OrchestratorDelegationController;
 use App\Http\Controllers\PlatformAccountController;
 use App\Http\Controllers\ProviderSettingsController;
 use App\Http\Controllers\ConversationController;
@@ -72,4 +73,8 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/brands/{brand}', [BrandCatalogController::class, 'destroy'])->whereNumber('brand')->name('brands.destroy');
     Route::post('/platforms/accounts', [PlatformAccountController::class, 'store'])->name('platforms.accounts.store');
     Route::delete('/platforms/accounts/{account}', [PlatformAccountController::class, 'destroy'])->whereNumber('account')->name('platforms.accounts.destroy');
+    Route::post('/settings/connections', [OrchestratorDelegationController::class, 'storeConnection'])->name('settings.connections.store');
+    Route::delete('/settings/connections/{connection}', [OrchestratorDelegationController::class, 'destroyConnection'])->whereNumber('connection')->name('settings.connections.destroy');
+    Route::post('/settings/connections/{connection}/models', [OrchestratorDelegationController::class, 'discoverConnectionModels'])->middleware('throttle:20,1')->whereNumber('connection')->name('settings.connections.models');
+    Route::post('/settings/delegation', [OrchestratorDelegationController::class, 'saveRoute'])->name('settings.delegation.save');
 });
