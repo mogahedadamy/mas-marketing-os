@@ -165,7 +165,7 @@ final class AiPipelineWorkflowTest extends TestCase
         ], 503, ['Retry-After' => '1'])]);
         $run = $this->submit();
         $this->workOnce();
-        $this->assertSame(AiFailure::PROVIDER, $run->fresh()->error);
+        $this->assertSame(AiFailure::SERVER_ERROR, $run->fresh()->error);
         $this->assertDatabaseCount('failed_jobs', 0);
         $this->artisan('mas:recover-pending')->assertExitCode(0);
         app(RunPipeline::class)->execute($run->id, 'CMO');

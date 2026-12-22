@@ -1,10 +1,12 @@
 import { LinkedInSettings, type LinkedInStatus } from './LinkedInSettings';
 import { Brain, KeyRound, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { BrandItem, PlatformAccountItem, PlatformOverview } from '../../types/expansion';
+import type { AgentModelRouteItem, BrandItem, PlatformAccountItem, PlatformOverview, ProviderConnectionItem } from '../../types/expansion';
 import type { BrandProfile, ProviderSettings as ProviderProfile } from '../../types/settings';
 import { defaultSafetyStatus, type SafetyStatus, type SystemReadinessReport } from '../../types/publishing';
 import { BrandSettings } from './BrandSettings';
+import { ConnectionVaultSection } from './ConnectionVaultSection';
+import { DelegationMatrixSection } from './DelegationMatrixSection';
 import { MultiBrandSection } from './MultiBrandSection';
 import { PlatformsCatalogSection } from './PlatformsCatalogSection';
 import { ProviderSettings } from './ProviderSettings';
@@ -17,16 +19,19 @@ interface SettingsDialogProps {
     platforms?: PlatformOverview[];
     platformAccounts?: PlatformAccountItem[];
     provider: ProviderProfile;
+    providerConnections?: ProviderConnectionItem[];
+    agentRoutes?: AgentModelRouteItem[];
     safety?: SafetyStatus;
     readiness?: SystemReadinessReport;
     onClose: () => void;
 }
 
 export function SettingsDialog({
-    brand, brands = [], platforms = [], platformAccounts = [], provider, linkedin, safety = defaultSafetyStatus, readiness, onClose,
+    brand, brands = [], platforms = [], platformAccounts = [], provider, providerConnections = [], agentRoutes = [], linkedin, safety = defaultSafetyStatus, readiness, onClose,
 }: SettingsDialogProps) {
     const dialog = useRef<HTMLDialogElement>(null);
     const [tab, setTab] = useState<'brand' | 'provider' | 'linkedin' | 'safety'>('brand');
+    const [providerSubTab, setProviderSubTab] = useState<'primary' | 'delegation'>('primary');
     useEffect(() => {
         const element = dialog.current;
         element?.showModal();
@@ -68,7 +73,28 @@ export function SettingsDialog({
                             <MultiBrandSection brands={brands} />
                         </div>
                     ) : (
-                        <ProviderSettings settings={provider} />
+                        <div className="settings-form">
+                            <div className="provider-subtabs" role="tablist" aria-label="وضع إعدادات الذكاء الاصطناعي">
+                                <button type="button" role="tab" aria-selected={providerSubTab === 'primary'}
+                                    className={`subtab-btn ${providerSubTab === 'primary' ? 'active' : ''}`}
+                                    onClick={() => setProviderSubTab('primary')}>
+                                    الإعداد الرئيسي والميزانية
+                                </button>
+                                <button type="button" role="tab" aria-selected={providerSubTab === 'delegation'}
+                                    className={`subtab-btn ${providerSubTab === 'delegation' ? 'active' : ''}`}
+                                    onClick={() => setProviderSubTab('delegation')}>
+                                    خزنة المفاتيح وتوزيع المودلات (Delegation)
+                                </button>
+                            </div>
+                            {providerSubTab === 'primary' ? (
+                                <ProviderSettings settings={provider} />
+                            ) : (
+                                <>
+                                    <ConnectionVaultSection connections={providerConnections} />
+                                    <DelegationMatrixSection routes={agentRoutes} connections={providerConnections} />
+                                </>
+                            )}
+                        </div>
                     )}
                 </div>
             </div>

@@ -1,4 +1,14 @@
-import type { BrandItem, CommunityItem, CreativeBrief, DepartmentItem, PlatformAccountItem, PlatformOverview } from './expansion';
+import type {
+    AgentModelRouteItem,
+    BrandItem,
+    CommunityItem,
+    CreativeBrief,
+    DelegationRoleInfo,
+    DepartmentItem,
+    PlatformAccountItem,
+    PlatformOverview,
+    ProviderConnectionItem,
+} from './expansion';
 import type { BrandProfile, ProviderSettings } from './settings';
 
 export type RequestIntent = 'auto' | 'dialogue' | 'content' | 'strategy' | 'status' | 'advice';
@@ -55,6 +65,14 @@ export interface Draft extends AIProvenance {
     run_id: number;
     revision: number;
     content: string;
+    caption?: string | null;
+    hashtags?: string[];
+    poster_url?: string | null;
+    poster_dimensions?: string | null;
+    poster_design_type?: string | null;
+    poster_language?: string | null;
+    poster_source?: string | null;
+    poster_model?: string | null;
     status: string;
     destination_platform?: string;
     destination_account_key?: string;
@@ -93,6 +111,9 @@ export interface DashboardProps extends SharedPageProps {
     communityItems?: CommunityItem[];
     linkedin?: import('../components/settings/LinkedInSettings').LinkedInStatus;
     providerSettings?: ProviderSettings;
+    providerConnections?: ProviderConnectionItem[];
+    delegationRoles?: DelegationRoleInfo[];
+    agentRoutes?: AgentModelRouteItem[];
     safety?: SafetyStatus;
     publications?: PublicationRecord[];
     analytics?: AnalyticsSummary;

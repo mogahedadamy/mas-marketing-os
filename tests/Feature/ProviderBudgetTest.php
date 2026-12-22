@@ -103,7 +103,7 @@ final class ProviderBudgetTest extends TestCase
         Http::fake(['https://api.openai.com/v1/responses' => Http::response([], 503)]);
         $first = $this->submit();
         $this->execute($first);
-        $this->assertSame(AiFailure::PROVIDER, $first->fresh()->error);
+        $this->assertSame(AiFailure::SERVER_ERROR, $first->fresh()->error);
         $this->execute($first);
         $second = $this->submit();
         $this->execute($second);
@@ -119,7 +119,7 @@ final class ProviderBudgetTest extends TestCase
         Date::setTestNow('2027-01-01T00:00:00Z');
         $third = $this->submit();
         $this->execute($third);
-        $this->assertSame(AiFailure::PROVIDER, $third->fresh()->error);
+        $this->assertSame(AiFailure::SERVER_ERROR, $third->fresh()->error);
         Http::assertSentCount(2);
         $this->assertDatabaseCount('provider_monthly_usage', 2);
         $this->assertDatabaseHas('provider_monthly_usage', ['month' => '2026-12', 'attempts' => 1, 'reserved_cents' => 10]);
