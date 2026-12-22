@@ -37,6 +37,7 @@ export function LinkedInSettings({ account }: { account?: LinkedInStatus }) {
         <section className="settings-form" aria-label="حساب LinkedIn">
             <h3>صحة اتصال LinkedIn</h3>
             <strong>{account?.expired ? 'انتهت صلاحية الربط' : account?.connected ? 'الحساب مرتبط' : 'الحساب غير مرتبط'}</strong>
+            {account?.health_reason?.startsWith('http_') && <p role="alert">رفض LinkedIn الطلب ({account.health_reason.slice(5)}). أعد التفويض وراجع المسودات.</p>}
             {account?.name && <bdi>{account.name}</bdi>}
             {account?.expires_at && <p>انتهاء الصلاحية حسب توقيت جهازك · <bdi>{new Date(account.expires_at).toLocaleString('ar')}</bdi></p>}
             <p className="settings-description">آخر تحقق من الهوية عبر LinkedIn بتوقيت UTC · <bdi>{account?.verified_at ?? 'غير متحقق'}</bdi>

@@ -1,3 +1,4 @@
+import { MediaPreview } from './LinkedInMedia';
 import { useForm } from '@inertiajs/react';
 import { CalendarClock, Check, ClipboardCheck, Copy, Edit3, FileText, Send, Sparkles, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -77,6 +78,9 @@ export function DraftCard({
             {draft.run_id && <p className="draft-run">الطلب <bdi>#{draft.run_id}</bdi></p>}
             {platform === 'linkedin' && <strong>معاينة LinkedIn · {draft.scheduled_for ? 'مجدول' : 'دون موعد محدد'}</strong>}
             <p className="draft-copy" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }} dir="auto">{draft.content}</p>
+            <MediaPreview items={draft.attachments ?? []} />
+            {platform === 'linkedin' && draft.content.match(/https?:\/\/[^\s]+/gi)?.map((url, index) =>
+                <small key={index} style={{ overflowWrap: 'anywhere' }}>رابط · <bdi>{url}</bdi></small>)}
             <div className="draft-target">
                 <span className="platform-mark" aria-hidden="true">{platformMarks[platform] ?? 'in'}</span>
                 <span>{targetLabel} · {modeLabels[mode] ?? mode}</span>

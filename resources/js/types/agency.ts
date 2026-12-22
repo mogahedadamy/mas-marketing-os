@@ -56,6 +56,7 @@ export interface Draft extends AIProvenance {
     revision: number;
     content: string;
     status: string;
+    attachments?: { id: number; mime: string }[];
     destination_platform?: string;
     destination_account_key?: string;
     destination_account_label?: string;
