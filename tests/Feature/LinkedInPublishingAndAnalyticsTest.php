@@ -257,6 +257,44 @@ final class LinkedInPublishingAndAnalyticsTest extends TestCase
         $this->assertDatabaseCount('post_analytics_snapshots', 2);
     }
 
+    public function test_progressive_consent_preserves_identity_then_delivers_once(): void
+    {
+        Queue::fake();
+        $owner = $this->owner();
+        $this->configureLinkedIn($owner, ['openid', 'profile'], true, true);
+        $this->actingAs($owner);
+        $token = ['access_token' => 'fake-token', 'expires_in' => 3600];
+        $scope = 'openid profile w_member_social';
+        Http::fake([
+            'https://www.linkedin.com/oauth/v2/accessToken' => Http::sequence()
+                ->push($token)->push($token + ['scope' => $scope])->push($token + ['scope' => $scope]),
+            'https://api.linkedin.com/v2/userinfo' => Http::sequence()
+                ->push(['sub' => 'founder-sub-42'])->push(['sub' => 'stranger'])->push(['sub' => 'founder-sub-42']),
+            'https://api.linkedin.com/rest/posts' => Http::response('', 201, ['x-restli-id' => 'urn:li:share:789']),
+        ]);
+        $before = DB::table('linkedin_connections')->value('access_token');
+        foreach ([false, false, true] as $success) {
+            $url = $this->post('/linkedin/connect', ['purpose' => 'publish'], ['X-Inertia' => 'true'])
+                ->assertStatus(409)->headers->get('X-Inertia-Location');
+            $this->withCookie(config('session.cookie'), session()->getId());
+            parse_str(parse_url($url, PHP_URL_QUERY), $params);
+            $this->assertSame($scope, $params['scope']);
+            $response = $this->get('/linkedin/callback?code=abc&state='.$params['state']);
+            if (! $success) {
+                $response->assertSessionHasErrors('linkedin');
+                $this->assertSame($before, DB::table('linkedin_connections')->value('access_token'));
+            } else {
+                $response->assertSessionHas('success');
+            }
+        }
+        $pub = $this->queuedExternalPublication($owner, 'أهلاً #API (C++) https://example.org/a_b');
+        app(PublicationWorker::class)->execute($pub->id);
+        app(PublicationWorker::class)->execute($pub->id);
+        Http::assertSentCount(7);
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/rest/posts') && $r['commentary'] === 'أهلاً \#API \(C++\) https://example.org/a\_b');
+        $this->assertSame('urn:li:share:789', $pub->fresh()->external_post_id);
+    }
+
     private function owner(): User
     {
         return User::query()->create([

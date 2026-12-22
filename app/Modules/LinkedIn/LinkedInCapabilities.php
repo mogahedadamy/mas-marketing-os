@@ -164,6 +164,9 @@ final class LinkedInCapabilities
         if (config('linkedin.analytics_enabled') !== true) {
             return ['allowed' => false, 'status' => 'needs_permission', 'code' => 'analytics_disabled', 'reason' => 'قراءة التحليلات معطّلة على الخادم وتتطلب موافقة Community Management API وصلاحية r_member_postAnalytics.'];
         }
+        if (! $state['configured']) {
+            return ['allowed' => false, 'status' => 'needs_permission', 'code' => 'not_configured', 'reason' => 'راجع إعداد التطبيق.'];
+        }
         if ($state['expired']) {
             return ['allowed' => false, 'status' => 'needs_permission', 'code' => 'token_expired', 'reason' => 'انتهت صلاحية رمز LinkedIn؛ جدّد الربط لقراءة الإحصاءات.'];
         }

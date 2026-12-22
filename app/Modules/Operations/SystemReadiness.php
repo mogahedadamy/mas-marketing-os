@@ -106,10 +106,10 @@ final class SystemReadiness
         $aiDriverLive = config('mas_ai.driver') === 'ai';
         $ownerAiReady = $aiDriverLive && $ownerId !== null && Schema::hasTable('provider_settings')
             && DB::table('provider_settings')->where('user_id', $ownerId)->where('enabled', true)->whereNotNull('api_key')->whereNotNull('model')->exists();
-        $liEnabled = (bool) config('linkedin.enabled', false);
-        $liCreds = filled(config('linkedin.client_id')) && filled(config('linkedin.client_secret'));
-        $liPublish = (bool) config('linkedin.publish_enabled', false);
-        $liAnalytics = (bool) config('linkedin.analytics_enabled', false);
+        $oauth = app(\App\Modules\LinkedIn\LinkedInOAuth::class)->configured();
+        $caps = app(\App\Modules\LinkedIn\LinkedInCapabilities::class);
+        $publish = $ownerId ? $caps->canPublish($ownerId) : null;
+        $analytics = $ownerId ? $caps->canReadAnalytics($ownerId) : null;
         $paused = $ownerId !== null && Schema::hasTable('safety_controls') ? $this->killSwitch->isPaused($ownerId) : false;
 
         return [
@@ -122,20 +122,20 @@ final class SystemReadiness
             [
                 'key' => 'linkedin_oauth',
                 'label' => 'ربط هوية LinkedIn الرسمية (OAuth)',
-                'ready' => $liEnabled && $liCreds,
-                'detail' => $liEnabled && $liCreds ? 'مفعّل ببيانات التطبيق' : 'اضبط MAS_LINKEDIN_ENABLED=true وبيانات Client ID/Secret في .env',
+                'ready' => $oauth,
+                'detail' => $oauth ? 'إعداد الخادم مكتمل' : 'اضبط MAS_LINKEDIN_ENABLED=true وبيانات التطبيق ورابط العودة HTTPS وأوقف التصحيح في .env',
             ],
             [
                 'key' => 'linkedin_publish',
                 'label' => 'صلاحية النشر النصي الرسمي (w_member_social)',
-                'ready' => $liEnabled && $liPublish,
-                'detail' => $liEnabled && $liPublish ? 'مفعّل في إعدادات الخادم' : 'معطّل حاليًا؛ يتطلب MAS_LINKEDIN_PUBLISH_ENABLED=true وصلاحية التطبيق',
+                'ready' => $publish['allowed'] ?? false,
+                'detail' => $publish['reason'] ?? 'يلزم حساب المالك',
             ],
             [
                 'key' => 'linkedin_analytics',
                 'label' => 'صلاحية تحليلات المنشورات (r_member_postAnalytics)',
-                'ready' => $liEnabled && $liAnalytics,
-                'detail' => $liEnabled && $liAnalytics ? 'مفعّل في إعدادات الخادم' : 'معطّل حاليًا؛ يتطلب MAS_LINKEDIN_ANALYTICS_ENABLED=true وصلاحية التطبيق',
+                'ready' => $analytics['allowed'] ?? false,
+                'detail' => $analytics['reason'] ?? 'يلزم حساب المالك',
             ],
             [
                 'key' => 'kill_switch',

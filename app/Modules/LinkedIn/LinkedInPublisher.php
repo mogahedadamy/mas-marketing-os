@@ -17,6 +17,12 @@ final class LinkedInPublisher
 
     private const POST_URN_PATTERN = '/^urn:li:(share|ugcPost):[A-Za-z0-9:_-]{1,120}$/D';
 
+    // Drafts always store literal text. Escape once at the Rest.li boundary.
+    public static function commentary(string $text): string
+    {
+        return addcslashes($text, '\\|{}@[]()<>#*~_');
+    }
+
     public function publishText(
         #[\SensitiveParameter] string $accessToken,
         string $authorUrn,
@@ -46,7 +52,7 @@ final class LinkedInPublisher
                 ])
                 ->post(self::ENDPOINT, [
                     'author' => $authorUrn,
-                    'commentary' => $commentary,
+                    'commentary' => self::commentary($commentary),
                     'visibility' => 'PUBLIC',
                     'distribution' => [
                         'feedDistribution' => 'MAIN_FEED',
@@ -150,7 +156,10 @@ final class LinkedInPublisher
     private function parseRetryAfter(?string $header): int
     {
         if (is_string($header) && ctype_digit(trim($header))) {
-            return max(60, min(86400, (int) trim($header)));
+            return max(60, min(2147483647, (int) trim($header)));
+        }
+        if ($header && ($date = strtotime($header)) !== false) {
+            return max(60, $date - now()->timestamp);
         }
 
         return 300;

@@ -75,7 +75,8 @@ export function DraftCard({
             </div>
             <ResultProvenance result={draft} />
             {draft.run_id && <p className="draft-run">الطلب <bdi>#{draft.run_id}</bdi></p>}
-            <p className="draft-copy" dir="auto">{draft.content}</p>
+            {platform === 'linkedin' && <strong>معاينة LinkedIn · {draft.scheduled_for ? 'مجدول' : 'دون موعد محدد'}</strong>}
+            <p className="draft-copy" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }} dir="auto">{draft.content}</p>
             <div className="draft-target">
                 <span className="platform-mark" aria-hidden="true">{platformMarks[platform] ?? 'in'}</span>
                 <span>{targetLabel} · {modeLabels[mode] ?? mode}</span>
