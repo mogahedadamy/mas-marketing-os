@@ -59,7 +59,15 @@ final class EditDraft
             $scheduledUtc = $this->schedules->parseFutureUtc($input['scheduled_for'] ?? null, $timezone);
             [$accountKey, $accountLabel] = $this->resolveDestination($ownerId, $platform, $mode, $input['destination_account_key'] ?? null);
 
+            $caption = array_key_exists('caption', $input) ? trim((string) ($input['caption'] ?? '')) : $draft->caption;
+            $caption = $caption === '' ? null : ($caption !== null ? mb_substr($caption, 0, 2200) : null);
+            $hashtags = array_key_exists('hashtags', $input)
+                ? \App\Modules\Agency\MarketingCopyFormatter::parseHashtagsInput($input['hashtags'])
+                : ($draft->hashtags ?? null);
+
             $changed = $content !== $draft->content
+                || $caption !== $draft->caption
+                || $hashtags !== ($draft->hashtags ?? null)
                 || $platform !== ($draft->destination_platform ?: 'linkedin')
                 || $mode !== ($draft->execution_mode ?: 'mock')
                 || $accountKey !== ($draft->destination_account_key ?: 'mock:linkedin')
@@ -77,6 +85,8 @@ final class EditDraft
 
             $draft->update([
                 'content' => $content,
+                'caption' => $caption,
+                'hashtags' => $hashtags,
                 'revision' => $nextRevision,
                 'status' => 'pending',
                 'destination_platform' => $platform,

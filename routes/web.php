@@ -10,6 +10,7 @@ use App\Http\Controllers\ProviderSettingsController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DraftController;
+use App\Http\Controllers\DraftPosterController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LinkedInController;
 use App\Http\Controllers\PublicationController;
@@ -77,4 +78,6 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/settings/connections/{connection}', [OrchestratorDelegationController::class, 'destroyConnection'])->whereNumber('connection')->name('settings.connections.destroy');
     Route::post('/settings/connections/{connection}/models', [OrchestratorDelegationController::class, 'discoverConnectionModels'])->middleware('throttle:20,1')->whereNumber('connection')->name('settings.connections.models');
     Route::post('/settings/delegation', [OrchestratorDelegationController::class, 'saveRoute'])->name('settings.delegation.save');
+    Route::post('/drafts/{draft}/design-poster', [DraftPosterController::class, 'design'])->whereNumber('draft')->name('drafts.design-poster');
+    Route::get('/drafts/{draft}/poster', [DraftPosterController::class, 'show'])->whereNumber('draft')->name('drafts.poster');
 });
