@@ -1,3 +1,4 @@
+import { LinkedInMedia } from './LinkedInMedia';
 import { useForm } from '@inertiajs/react';
 import type { Draft } from '../types/agency';
 
@@ -19,10 +20,11 @@ export function DraftEditorForm({ draft, defaultTimezone, canExternalPublish, on
     const initialPlatform = draft.destination_platform ?? 'linkedin';
     const form = useForm({
         revision: draft.revision,
+        media: draft.attachments?.map(item => item.id) ?? [],
         content: draft.content,
         destination_platform: initialPlatform,
         execution_mode: draft.execution_mode ?? 'mock',
-        destination_account_key: draft.destination_account_key ?? `mock:${initialPlatform}`,
+        destination_account_key: draft.destination_account_key?.startsWith('linkedin:personal:') ? 'linkedin:personal' : draft.destination_account_key ?? `mock:${initialPlatform}`,
         scheduled_for: '',
         schedule_timezone: draft.schedule_timezone ?? defaultTimezone ?? 'UTC',
         change_note: '',
@@ -78,6 +80,25 @@ export function DraftEditorForm({ draft, defaultTimezone, canExternalPublish, on
                 {errors.content && <p className="form-error" role="alert">{errors.content}</p>}
             </div>
 
+            {(form.data.destination_platform === 'linkedin' || form.data.media.length > 0) && (
+                <LinkedInMedia ids={form.data.media} select={ids => form.setData('media', ids)} existing={draft.attachments ?? []} />
+            )}
+            {errors.media && <p role="alert">{errors.media}</p>}
+            {form.data.execution_mode === 'linkedin_api' && <div className="settings-field">
+                <label>وجهة LinkedIn
+                    <select value={form.data.destination_account_key.startsWith('linkedin:org:') ? 'org' : 'person'}
+                        onChange={e => form.setData('destination_account_key', e.target.value === 'org' ? 'linkedin:org:' : 'linkedin:personal')}>
+                        <option value="person">الحساب الشخصي</option>
+                        <option value="org">صفحة شركة أديرها</option>
+                    </select>
+                </label>
+                {form.data.destination_account_key.startsWith('linkedin:org:') &&
+                    <label>رقم صفحة الشركة · يلزم دور مدير معتمد
+                        <input required pattern="[1-9][0-9]{0,18}" inputMode="numeric" dir="ltr"
+                            value={form.data.destination_account_key.slice(13)}
+                            onChange={e => form.setData('destination_account_key', 'linkedin:org:' + e.target.value)} />
+                    </label>}
+            </div>}
             <div className="editor-grid">
                 <div className="settings-field">
                     <label htmlFor={`draft-mode-${draft.id}`}>نوع التنفيذ</label>

@@ -1,3 +1,4 @@
+import { MediaPreview } from './LinkedInMedia';
 import { useForm } from '@inertiajs/react';
 import { CalendarClock, Check, ClipboardCheck, Copy, Download, Edit3, FileText, Palette, Send, Sparkles, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -80,7 +81,11 @@ export function DraftCard({
             </div>
             <ResultProvenance result={draft} />
             {draft.run_id && <p className="draft-run">الطلب <bdi>#{draft.run_id}</bdi></p>}
-            <p className="draft-copy" dir="auto">{draft.content}</p>
+            {platform === 'linkedin' && <strong>معاينة LinkedIn · {draft.scheduled_for ? 'مجدول' : 'دون موعد محدد'}</strong>}
+            <p className="draft-copy" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }} dir="auto">{draft.content}</p>
+            <MediaPreview items={draft.attachments ?? []} />
+            {platform === 'linkedin' && draft.content.match(/https?:\/\/[^\s]+/gi)?.map((url, index) =>
+                <small key={index} style={{ overflowWrap: 'anywhere' }}>رابط · <bdi>{url}</bdi></small>)}
 
             {hasFinalPreview && (
                 <div className="final-post-preview" aria-label="معاينة المنشور النهائي">

@@ -12,7 +12,7 @@ class DraftVersion extends Model
     protected $fillable = [
         'draft_id',
         'revision',
-        'content',
+        'attachments', 'content',
         'content_hash',
         'destination_platform',
         'destination_account_key',
@@ -27,6 +27,7 @@ class DraftVersion extends Model
     protected function casts(): array
     {
         return [
+            'attachments' => 'array',
             'draft_id' => 'integer',
             'revision' => 'integer',
             'scheduled_for' => 'datetime',

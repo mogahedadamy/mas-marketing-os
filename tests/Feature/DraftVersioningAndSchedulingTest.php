@@ -181,6 +181,8 @@ final class DraftVersioningAndSchedulingTest extends TestCase
     {
         $owner = $this->owner();
         $migration = require database_path('migrations/2026_12_21_000008_create_publishing_and_analytics_tables.php');
+        $media = require database_path('migrations/2026_12_22_120001_li03_media.php');
+        $media->down();
         $migration->down();
         try {
             $draft = $this->createDraft($owner);
@@ -206,6 +208,7 @@ final class DraftVersioningAndSchedulingTest extends TestCase
             if (! Schema::hasTable('publications')) {
                 $migration->up();
             }
+            $media->up();
         }
     }
 

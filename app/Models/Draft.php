@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Draft extends Model
 {
     protected $fillable = [
-        'content', 'caption', 'hashtags', 'poster_path', 'poster_mime', 'poster_dimensions',
+        'attachments', 'content', 'caption', 'hashtags', 'poster_path', 'poster_mime', 'poster_dimensions',
         'poster_design_type', 'poster_language', 'poster_source', 'poster_model',
         'revision', 'status', 'destination_platform', 'destination_account_key',
         'destination_account_label', 'execution_mode', 'scheduled_for', 'schedule_timezone',
@@ -20,6 +20,7 @@ class Draft extends Model
     protected function casts(): array
     {
         return [
+            'attachments' => 'array',
             'hashtags' => 'array',
             'revision' => 'integer',
             'approved_revision' => 'integer',

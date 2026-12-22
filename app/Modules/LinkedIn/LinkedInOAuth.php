@@ -22,16 +22,16 @@ final class LinkedInOAuth
             && $uri === rtrim(config('app.url'), '/').'/linkedin/callback';
     }
 
-    public function authorize(string $state): string
+    public function authorize(string $state, string $scopes): string
     {
         return 'https://www.linkedin.com/oauth/v2/authorization?'.http_build_query([
             'response_type' => 'code', 'client_id' => config('linkedin.client_id'),
-            'redirect_uri' => config('linkedin.redirect_uri'), 'scope' => 'openid profile', 'state' => $state,
+            'redirect_uri' => config('linkedin.redirect_uri'), 'scope' => $scopes, 'state' => $state,
         ], '', '&', PHP_QUERY_RFC3986);
     }
 
     /** Use the access token only with the fixed userinfo endpoint. No app login or ID token parsing. */
-    public function exchange(#[\SensitiveParameter] string $code): array
+    public function exchange(#[\SensitiveParameter] string $code, callable $active, bool $verifyOptional): array
     {
         $issued = now()->timestamp;
         $response = Http::asForm()->acceptJson()->withoutRedirecting()->connectTimeout(4)->timeout(10)
@@ -48,6 +48,18 @@ final class LinkedInOAuth
             throw new RuntimeException('Invalid LinkedIn token response.');
         }
 
+        if ($verifyOptional && ! filled($rawScope) && $active()) {
+            $inspection = Http::asForm()->acceptJson()->withoutRedirecting()->connectTimeout(4)->timeout(8)
+                ->post('https://www.linkedin.com/oauth/v2/introspectToken', [
+                    'client_id' => config('linkedin.client_id'), 'client_secret' => config('linkedin.client_secret'),
+                    'token' => $token,
+                ]);
+            if (! $inspection->ok() || $inspection->json('active') !== true
+                || $inspection->json('client_id', config('linkedin.client_id')) !== config('linkedin.client_id')) {
+                throw new RuntimeException('Invalid token status.');
+            }
+            $rawScope = $inspection->json('scope');
+        }
         $scopes = is_string($rawScope)
             ? array_values(array_unique(array_filter(
                 preg_split('/[\s,]+/', trim($rawScope)) ?: [],
@@ -55,6 +67,9 @@ final class LinkedInOAuth
             )))
             : ['openid', 'profile'];
 
+        if (! $active()) {
+            throw new RuntimeException('Consent interrupted.');
+        }
         $profile = Http::withToken($token)->acceptJson()->withoutRedirecting()->connectTimeout(4)->timeout(10)
             ->get('https://api.linkedin.com/v2/userinfo');
         $sub = $profile->json('sub');

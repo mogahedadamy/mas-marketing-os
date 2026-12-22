@@ -9,7 +9,7 @@
 - **ملاحظة الدمج:** لم يُنفّذ دمج إلى `main` التزامًا بقيد `01821a2` (`D-022 / LI-03`). الخطوة التالية: موافقة المالك الصريحة للدمج إلى `main` (لتحديث الخادم بأمر `sudo bash /opt/mas-marketing-os/deploy/update-vps.sh`).
 
 ## 2026-12-22 — LI-03 • D-022 / D-024
-نفّذ Codex المرحلة على `codex/li-03-linkedin` في عزلة. انتهى تكليف AGY بهذه المرحلة. [التسليم والأدلة والقيود](https://github.com/mogahedadamy/mas-marketing-os/blob/codex/li-03-linkedin/docs/LI03_READINESS_AR.md). نجح 29 اختبارًا مركّزًا. لا دمج أو تفويض حي أو نشر.
+نفّذ Codex المرحلة على `codex/li-03-linkedin` في عزلة. انتهى تكليف AGY بهذه المرحلة. [التسليم والأدلة والقيود](LI03_READINESS_AR.md). نجح 29 اختبارًا مركّزًا. لا دمج أو تفويض حي أو نشر.
 
 ## 2026-12-21 — استكمال MVP-04 وأدوات QA-01 وتوسّع EXP-01 — AGY (D-021)
 - [دليل EXP-01 والأقسام السبعة](EXP01_AGENCY_AND_PLATFORMS.md). الرفع الفوري على `codex/foundation-01`: `6a1986c` (`DepartmentCatalog`, `CreativeBriefService`, `CommunityTriageService`, ترحيل `000010`)، `bc27f5c` (`BrandCatalog`, `PlatformRegistry` بـ 4 منصات رسمية، `PlatformAccountService`, `mas:pilot-check`, ترحيل `000011`, تحديث `WorkspaceBackup`)، `4d00df1` (واجهات `AgencyWorkbenchPanel`, `MultiBrandSection`, `PlatformsCatalogSection`, تحديث `DraftCard`, `DraftEditorForm`, `Sidebar`, `SystemReadinessCard`).

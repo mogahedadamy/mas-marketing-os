@@ -74,9 +74,29 @@ final class LinkedInCapabilities
         ];
     }
 
-    public function canPublish(int $ownerId): array
+    public function personalDestination(int $owner): string
     {
-        return $this->evaluatePublish($this->connectionState($ownerId), $this->killSwitch->isPaused($ownerId));
+        $author = $this->credentialsForAuthorizedCall($owner)['author_urn'] ?? 'unlinked';
+
+        return 'linkedin:personal:'.hash_hmac('sha256', $author, config('app.key'));
+    }
+
+    public function canPublish(int $ownerId, string $destination = 'linkedin:personal'): array
+    {
+        $state = $this->connectionState($ownerId);
+        if (! $state['connected']) {
+            return $this->evaluatePublish($state, $this->killSwitch->isPaused($ownerId));
+        }
+        $page = preg_match('/^linkedin:org:[1-9][0-9]{0,18}$/D', $destination);
+        if ($page && config('linkedin.pages_enabled') === true
+            && ! array_diff(['w_organization_social', 'rw_organization_admin'], $state['scopes'])) {
+            return $this->evaluatePublish($state, $this->killSwitch->isPaused($ownerId), true);
+        }
+        if ($destination !== 'linkedin:personal' && $destination !== $this->personalDestination($ownerId)) {
+            return ['allowed' => false, 'code' => 'page_permission', 'reason' => 'راجع صلاحية الصفحة والوجهة.'];
+        }
+
+        return $this->evaluatePublish($state, $this->killSwitch->isPaused($ownerId));
     }
 
     public function canReadAnalytics(int $ownerId): array
@@ -110,6 +130,7 @@ final class LinkedInCapabilities
 
         return [
             'token' => $token,
+            'cipher' => $row->access_token,
             'author_urn' => "urn:li:person:{$sub}",
             'name' => is_string($identity['name'] ?? null) ? $identity['name'] : null,
             'scopes' => $this->decodeScopes($row->granted_scopes),
@@ -123,16 +144,17 @@ final class LinkedInCapabilities
 
         $hasIdentity = $row !== null && is_string($row->identity) && is_string($row->access_token);
         $expired = $hasIdentity && (int) $row->expires_at <= now()->timestamp;
+        $readable = $hasIdentity && ! $expired && $this->credentialsForAuthorizedCall($ownerId) !== null;
 
         return [
             'configured' => $this->oauth->configured(),
-            'connected' => $hasIdentity && ! $expired,
+            'connected' => $readable,
             'expired' => $expired,
             'scopes' => $row ? $this->decodeScopes($row->granted_scopes) : [],
         ];
     }
 
-    private function evaluatePublish(array $state, bool $paused): array
+    private function evaluatePublish(array $state, bool $paused, bool $page = false): array
     {
         if ($paused) {
             return ['allowed' => false, 'status' => 'blocked', 'code' => 'kill_switch', 'reason' => GlobalKillSwitch::PAUSED_MESSAGE];
@@ -149,7 +171,7 @@ final class LinkedInCapabilities
         if (! $state['connected']) {
             return ['allowed' => false, 'status' => 'needs_permission', 'code' => 'disconnected', 'reason' => 'حساب LinkedIn غير مرتبط. استخدم النسخ اليدوي أو اربط الحساب أولًا.'];
         }
-        if (! in_array('w_member_social', $state['scopes'], true)) {
+        if (! $page && ! in_array('w_member_social', $state['scopes'], true)) {
             return ['allowed' => false, 'status' => 'needs_permission', 'code' => 'permission_missing', 'reason' => 'الربط الحالي للهوية فقط ولا يحمل صلاحية النشر w_member_social. استخدم النسخ اليدوي للنص المعتمد.'];
         }
 
@@ -163,6 +185,9 @@ final class LinkedInCapabilities
         }
         if (config('linkedin.analytics_enabled') !== true) {
             return ['allowed' => false, 'status' => 'needs_permission', 'code' => 'analytics_disabled', 'reason' => 'قراءة التحليلات معطّلة على الخادم وتتطلب موافقة Community Management API وصلاحية r_member_postAnalytics.'];
+        }
+        if (! $state['configured']) {
+            return ['allowed' => false, 'status' => 'needs_permission', 'code' => 'not_configured', 'reason' => 'راجع إعداد التطبيق.'];
         }
         if ($state['expired']) {
             return ['allowed' => false, 'status' => 'needs_permission', 'code' => 'token_expired', 'reason' => 'انتهت صلاحية رمز LinkedIn؛ جدّد الربط لقراءة الإحصاءات.'];

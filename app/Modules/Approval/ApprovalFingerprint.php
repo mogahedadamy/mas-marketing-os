@@ -13,6 +13,12 @@ final class ApprovalFingerprint
             'owner_id' => $ownerId,
             'revision' => $draft->revision,
             'content' => $draft->content,
+            ...($draft->execution_mode === 'linkedin_api' ? [
+                'wire' => \App\Modules\LinkedIn\LinkedInPublisher::commentary($draft->content),
+                'connection' => hash('sha256', (string) \Illuminate\Support\Facades\DB::table('linkedin_connections')
+                    ->where('user_id', $ownerId)->value('identity')),
+            ] : []),
+            ...($draft->attachments ? ['media' => array_column($draft->attachments, 'digest')] : []),
             'platform' => $draft->destination_platform ?: 'linkedin',
             'destination' => $draft->destination_account_key ?: 'mock:linkedin',
             'execution_mode' => $draft->execution_mode ?: 'mock',
@@ -49,7 +55,7 @@ final class ApprovalFingerprint
         // Preserve upgraded pre-LI-02 mock-only approvals without ever authorizing external execution.
         return ($draft->execution_mode ?: 'mock') === 'mock'
             && ($draft->destination_account_key ?: 'mock:linkedin') === 'mock:linkedin'
-            && $draft->scheduled_for === null
+            && ! $draft->attachments && $draft->scheduled_for === null
             && hash_equals($this->legacyMockHash($draft, $ownerId), $draft->approval_hash);
     }
 }

@@ -74,6 +74,7 @@ export interface Draft extends AIProvenance {
     poster_source?: string | null;
     poster_model?: string | null;
     status: string;
+    attachments?: { id: number; mime: string }[];
     destination_platform?: string;
     destination_account_key?: string;
     destination_account_label?: string;

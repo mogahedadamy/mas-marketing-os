@@ -29,6 +29,7 @@ final class WorkspaceBackup
         'agent_model_routes',
         'provider_monthly_usage',
         'linkedin_connections',
+        'linkedin_media',
         'conversations',
         'conversation_notes',
         'messages',
