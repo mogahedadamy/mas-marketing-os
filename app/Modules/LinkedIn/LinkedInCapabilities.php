@@ -74,9 +74,19 @@ final class LinkedInCapabilities
         ];
     }
 
-    public function canPublish(int $ownerId): array
+    public function canPublish(int $ownerId, string $destination = 'linkedin:personal'): array
     {
-        return $this->evaluatePublish($this->connectionState($ownerId), $this->killSwitch->isPaused($ownerId));
+        $state = $this->connectionState($ownerId);
+        $page = preg_match('/^linkedin:org:[1-9][0-9]{0,18}$/D', $destination);
+        if ($page && config('linkedin.pages_enabled') === true
+            && ! array_diff(['w_organization_social', 'rw_organization_admin'], $state['scopes'])) {
+            return $this->evaluatePublish($state, $this->killSwitch->isPaused($ownerId), true);
+        }
+        if ($destination !== 'linkedin:personal') {
+            return ['allowed' => false, 'code' => 'page_permission', 'reason' => 'راجع صلاحية الصفحة والوجهة.'];
+        }
+
+        return $this->evaluatePublish($state, $this->killSwitch->isPaused($ownerId));
     }
 
     public function canReadAnalytics(int $ownerId): array
@@ -110,6 +120,7 @@ final class LinkedInCapabilities
 
         return [
             'token' => $token,
+            'cipher' => $row->access_token,
             'author_urn' => "urn:li:person:{$sub}",
             'name' => is_string($identity['name'] ?? null) ? $identity['name'] : null,
             'scopes' => $this->decodeScopes($row->granted_scopes),
@@ -132,7 +143,7 @@ final class LinkedInCapabilities
         ];
     }
 
-    private function evaluatePublish(array $state, bool $paused): array
+    private function evaluatePublish(array $state, bool $paused, bool $page = false): array
     {
         if ($paused) {
             return ['allowed' => false, 'status' => 'blocked', 'code' => 'kill_switch', 'reason' => GlobalKillSwitch::PAUSED_MESSAGE];
@@ -149,7 +160,7 @@ final class LinkedInCapabilities
         if (! $state['connected']) {
             return ['allowed' => false, 'status' => 'needs_permission', 'code' => 'disconnected', 'reason' => 'حساب LinkedIn غير مرتبط. استخدم النسخ اليدوي أو اربط الحساب أولًا.'];
         }
-        if (! in_array('w_member_social', $state['scopes'], true)) {
+        if (! $page && ! in_array('w_member_social', $state['scopes'], true)) {
             return ['allowed' => false, 'status' => 'needs_permission', 'code' => 'permission_missing', 'reason' => 'الربط الحالي للهوية فقط ولا يحمل صلاحية النشر w_member_social. استخدم النسخ اليدوي للنص المعتمد.'];
         }
 

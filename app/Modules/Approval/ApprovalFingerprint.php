@@ -18,6 +18,7 @@ final class ApprovalFingerprint
                 'connection' => hash('sha256', (string) \Illuminate\Support\Facades\DB::table('linkedin_connections')
                     ->where('user_id', $ownerId)->value('identity')),
             ] : []),
+            ...($draft->attachments ? ['media' => array_column($draft->attachments, 'digest')] : []),
             'platform' => $draft->destination_platform ?: 'linkedin',
             'destination' => $draft->destination_account_key ?: 'mock:linkedin',
             'execution_mode' => $draft->execution_mode ?: 'mock',

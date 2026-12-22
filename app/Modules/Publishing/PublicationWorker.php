@@ -7,7 +7,7 @@ use App\Models\Publication;
 use App\Modules\Approval\ApprovalFingerprint;
 use App\Modules\Audit\AuditLogService;
 use App\Modules\LinkedIn\LinkedInCapabilities;
-use App\Modules\LinkedIn\LinkedInPublisher;
+use App\Modules\LinkedIn\LinkedInDelivery;
 use App\Modules\LinkedIn\LinkedInPublishResult;
 use App\Modules\Safety\GlobalKillSwitch;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +19,7 @@ final class PublicationWorker
         private readonly ApprovalFingerprint $fingerprint,
         private readonly GlobalKillSwitch $killSwitch,
         private readonly LinkedInCapabilities $capabilities,
-        private readonly LinkedInPublisher $publisher,
+        private readonly LinkedInDelivery $delivery,
         private readonly AuditLogService $audit,
     ) {}
 
@@ -41,11 +41,7 @@ final class PublicationWorker
         }
 
         // Phase 2: Execute official LinkedIn API call strictly OUTSIDE any DB transaction or lock.
-        $result = $this->publisher->publishText(
-            $claim['token'],
-            $claim['author_urn'],
-            $claim['content'],
-        );
+        $result = $this->delivery->send($claim);
 
         // Phase 3: Fenced completion guarded by claim_token and cancellation state.
         $this->completeExternal($claim, $result);
@@ -85,6 +81,9 @@ final class PublicationWorker
                 return null;
             }
 
+            if ($pub->next_retry_at?->isFuture()) {
+                return null;
+            }
             // Never execute before scheduled_for UTC.
             if ($pub->scheduled_for !== null && $pub->scheduled_for->utc()->greaterThan(now()->utc())) {
                 return null;
@@ -108,7 +107,7 @@ final class PublicationWorker
 
             $credentials = null;
             if ($pub->execution_mode === 'linkedin_api') {
-                $check = $this->capabilities->canPublish($ownerId);
+                $check = $this->capabilities->canPublish($ownerId, (string) $draft->destination_account_key);
                 if (! $check['allowed']) {
                     $this->block($draft, $pub, 'blocked', $check['code'], $check['reason']);
 
@@ -126,7 +125,7 @@ final class PublicationWorker
             $pub->update([
                 'status' => 'executing',
                 'claim_token' => $claimToken,
-                'claim_expires_at' => now()->addSeconds(45),
+                'claim_expires_at' => now()->addSeconds($pub->execution_mode === 'linkedin_api' && ($draft->attachments || str_starts_with($draft->destination_account_key, 'linkedin:org:')) ? 95 : 45),
                 'attempt_count' => $pub->attempt_count + 1,
                 'next_retry_at' => null,
                 'failure_code' => null,
@@ -141,6 +140,9 @@ final class PublicationWorker
                 'claim_token' => $claimToken,
                 'mode' => $pub->execution_mode,
                 'content' => $draft->content,
+                'target' => $draft->destination_account_key,
+                'items' => $draft->attachments ?? [],
+                'cipher' => $credentials['cipher'] ?? null,
                 'token' => $credentials['token'] ?? '',
                 'author_urn' => $credentials['author_urn'] ?? '',
             ];

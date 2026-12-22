@@ -27,8 +27,9 @@ final class LinkedInPublisher
         #[\SensitiveParameter] string $accessToken,
         string $authorUrn,
         string $commentary,
+        ?string $media = null,
     ): LinkedInPublishResult {
-        if (! str_starts_with($authorUrn, 'urn:li:person:') || trim($commentary) === '') {
+        if (! preg_match('/^urn:li:(person:[A-Za-z0-9_-]+|organization:[1-9][0-9]*)$/D', $authorUrn) || trim($commentary) === '') {
             return new LinkedInPublishResult(
                 LinkedInPublishResult::FAILED,
                 null,
@@ -52,6 +53,7 @@ final class LinkedInPublisher
                 ])
                 ->post(self::ENDPOINT, [
                     'author' => $authorUrn,
+                    ...($media ? ['content' => ['media' => ['id' => $media]]] : []),
                     'commentary' => self::commentary($commentary),
                     'visibility' => 'PUBLIC',
                     'distribution' => [
@@ -153,7 +155,7 @@ final class LinkedInPublisher
         );
     }
 
-    private function parseRetryAfter(?string $header): int
+    public function parseRetryAfter(?string $header): int
     {
         if (is_string($header) && ctype_digit(trim($header))) {
             return max(60, min(2147483647, (int) trim($header)));

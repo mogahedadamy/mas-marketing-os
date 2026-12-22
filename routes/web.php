@@ -29,6 +29,8 @@ Route::get('/linkedin/callback', [LinkedInController::class, 'callback'])->name(
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/system/readiness', [HealthController::class, 'readiness'])->name('system.readiness');
+    Route::post('/linkedin/media', [\App\Http\Controllers\LinkedInMediaController::class, 'store'])->middleware('throttle:12,1');
+    Route::get('/linkedin/media/{id}', [\App\Http\Controllers\LinkedInMediaController::class, 'show'])->whereNumber('id');
     Route::post('/linkedin/connect', [LinkedInController::class, 'connect'])->middleware('throttle:5,1')->name('linkedin.connect');
     Route::post('/linkedin/disconnect', [LinkedInController::class, 'disconnect'])->name('linkedin.disconnect');
     Route::post('/safety/kill-switch', [SafetyController::class, 'toggleKillSwitch'])->name('safety.kill-switch');

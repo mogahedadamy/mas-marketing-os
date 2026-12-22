@@ -17,7 +17,7 @@ final class ExecutePublication implements ShouldQueue
      */
     public int $tries = 1;
 
-    public int $timeout = 30;
+    public int $timeout = 80;
 
     public function __construct(public readonly int $publicationId) {}
 

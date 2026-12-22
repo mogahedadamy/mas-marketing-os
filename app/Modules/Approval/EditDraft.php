@@ -65,7 +65,13 @@ final class EditDraft
                 ? \App\Modules\Agency\MarketingCopyFormatter::parseHashtagsInput($input['hashtags'])
                 : ($draft->hashtags ?? null);
 
-            $changed = $content !== $draft->content
+            $items = array_key_exists('media', $input)
+                ? app(\App\Modules\LinkedIn\MediaLibrary::class)->items($ownerId, $input['media'])
+                : ($draft->attachments ?? []);
+            if ($items && $platform !== 'linkedin') {
+                throw ValidationException::withMessages(['media' => 'أزل المرفقات قبل تغيير المنصة.']);
+            }
+            $changed = $items != ($draft->attachments ?? []) || $content !== $draft->content
                 || $caption !== $draft->caption
                 || $hashtags !== ($draft->hashtags ?? null)
                 || $platform !== ($draft->destination_platform ?: 'linkedin')
@@ -84,6 +90,7 @@ final class EditDraft
             $cancelledCount = $this->invalidatePendingPublications($draft);
 
             $draft->update([
+                'attachments' => $items,
                 'content' => $content,
                 'caption' => $caption,
                 'hashtags' => $hashtags,
@@ -138,9 +145,13 @@ final class EditDraft
 
         $view = $this->linkedin->view($ownerId);
         $name = is_string($view['name'] ?? null) && $view['name'] !== '' ? $view['name'] : 'حسابك الشخصي';
-        $key = is_string($requestedKey) && str_starts_with($requestedKey, 'linkedin:')
-            ? mb_substr($requestedKey, 0, 120)
-            : 'linkedin:personal';
+        if (is_string($requestedKey) && preg_match('/^linkedin:org:([1-9][0-9]{0,18})$/D', $requestedKey, $match)) {
+            return [$requestedKey, 'LinkedIn · صفحة الشركة رقم '.$match[1]];
+        }
+        if ($requestedKey && $requestedKey !== 'linkedin:personal') {
+            throw ValidationException::withMessages(['draft' => 'راجع وجهة LinkedIn.']);
+        }
+        $key = 'linkedin:personal';
 
         return [$key, "LinkedIn · {$name}"];
     }
@@ -158,6 +169,7 @@ final class EditDraft
             'draft_id' => $draft->id,
             'revision' => $draft->revision,
             'content' => $draft->content,
+            'attachments' => $draft->attachments,
             'content_hash' => hash('sha256', $draft->content),
             'destination_platform' => $draft->destination_platform ?: 'linkedin',
             'destination_account_key' => $draft->destination_account_key ?: 'mock:linkedin',
