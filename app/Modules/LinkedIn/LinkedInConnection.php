@@ -95,7 +95,7 @@ final class LinkedInConnection
         }
 
         $active = fn () => ! $this->stop->isPaused($ownerId) && $this->row($ownerId)->where('state_digest', $claim)->exists();
-        $data = $this->oauth->exchange($code, $active);
+        $data = $this->oauth->exchange($code, $active, $requested !== 'openid profile');
         $wanted = explode(' ', $requested);
         if (! $active() || array_diff($wanted, $data['scopes'])
             || ($prior->identity && Crypt::decrypt($prior->identity)['sub'] !== $data['identity']['sub'])) {

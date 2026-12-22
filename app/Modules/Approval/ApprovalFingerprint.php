@@ -55,7 +55,7 @@ final class ApprovalFingerprint
         // Preserve upgraded pre-LI-02 mock-only approvals without ever authorizing external execution.
         return ($draft->execution_mode ?: 'mock') === 'mock'
             && ($draft->destination_account_key ?: 'mock:linkedin') === 'mock:linkedin'
-            && $draft->scheduled_for === null
+            && ! $draft->attachments && $draft->scheduled_for === null
             && hash_equals($this->legacyMockHash($draft, $ownerId), $draft->approval_hash);
     }
 }

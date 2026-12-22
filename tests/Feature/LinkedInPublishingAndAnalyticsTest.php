@@ -271,7 +271,9 @@ final class LinkedInPublishingAndAnalyticsTest extends TestCase
         $scope = 'openid profile w_member_social';
         Http::fake([
             'https://www.linkedin.com/oauth/v2/accessToken' => Http::sequence()
-                ->push($token)->push($token + ['scope' => $scope])->push($token + ['scope' => $scope]),
+                ->push($token)->push($token + ['scope' => $scope])->push($token),
+            'https://www.linkedin.com/oauth/v2/introspectToken' => Http::sequence()
+                ->push(['active' => true])->push(['active' => true, 'scope' => 'openid,profile,w_member_social']),
             'https://api.linkedin.com/v2/userinfo' => Http::sequence()
                 ->push(['sub' => 'founder-sub-42'])->push(['sub' => 'stranger'])->push(['sub' => 'founder-sub-42']),
             'https://api.linkedin.com/rest/posts' => Http::response('', 201, ['x-restli-id' => 'urn:li:share:789']),
@@ -294,7 +296,7 @@ final class LinkedInPublishingAndAnalyticsTest extends TestCase
         $pub = $this->queuedExternalPublication($owner, 'أهلاً #API (C++) https://example.org/a_b');
         app(PublicationWorker::class)->execute($pub->id);
         app(PublicationWorker::class)->execute($pub->id);
-        Http::assertSentCount(7);
+        Http::assertSentCount(9);
         Http::assertSent(fn ($r) => str_ends_with($r->url(), '/rest/posts') && $r['commentary'] === 'أهلاً \#API \(C++\) https://example.org/a\_b');
         $this->assertSame('urn:li:share:789', $pub->fresh()->external_post_id);
     }

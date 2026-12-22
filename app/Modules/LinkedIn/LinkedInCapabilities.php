@@ -134,10 +134,11 @@ final class LinkedInCapabilities
 
         $hasIdentity = $row !== null && is_string($row->identity) && is_string($row->access_token);
         $expired = $hasIdentity && (int) $row->expires_at <= now()->timestamp;
+        $readable = $hasIdentity && ! $expired && $this->credentialsForAuthorizedCall($ownerId) !== null;
 
         return [
             'configured' => $this->oauth->configured(),
-            'connected' => $hasIdentity && ! $expired,
+            'connected' => $readable,
             'expired' => $expired,
             'scopes' => $row ? $this->decodeScopes($row->granted_scopes) : [],
         ];

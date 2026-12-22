@@ -104,6 +104,7 @@ final class LinkedInDelivery
             DB::table('linkedin_connections')->where('user_id', $claim['owner_id'])
                 ->where('access_token', $claim['cipher'])->update([
                     'health_reason' => 'http_'.$status, 'granted_scopes' => '[]',
+                    'state_digest' => null, 'state_until' => null, 'requested_scopes' => null,
                     'expires_at' => now()->timestamp, 'verified_at' => null,
                 ]);
         }

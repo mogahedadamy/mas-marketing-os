@@ -31,7 +31,7 @@ final class LinkedInOAuth
     }
 
     /** Use the access token only with the fixed userinfo endpoint. No app login or ID token parsing. */
-    public function exchange(#[\SensitiveParameter] string $code, callable $active): array
+    public function exchange(#[\SensitiveParameter] string $code, callable $active, bool $verifyOptional): array
     {
         $issued = now()->timestamp;
         $response = Http::asForm()->acceptJson()->withoutRedirecting()->connectTimeout(4)->timeout(10)
@@ -48,6 +48,18 @@ final class LinkedInOAuth
             throw new RuntimeException('Invalid LinkedIn token response.');
         }
 
+        if ($verifyOptional && ! filled($rawScope) && $active()) {
+            $inspection = Http::asForm()->acceptJson()->withoutRedirecting()->connectTimeout(4)->timeout(8)
+                ->post('https://www.linkedin.com/oauth/v2/introspectToken', [
+                    'client_id' => config('linkedin.client_id'), 'client_secret' => config('linkedin.client_secret'),
+                    'token' => $token,
+                ]);
+            if (! $inspection->ok() || $inspection->json('active') !== true
+                || $inspection->json('client_id', config('linkedin.client_id')) !== config('linkedin.client_id')) {
+                throw new RuntimeException('Invalid token status.');
+            }
+            $rawScope = $inspection->json('scope');
+        }
         $scopes = is_string($rawScope)
             ? array_values(array_unique(array_filter(
                 preg_split('/[\s,]+/', trim($rawScope)) ?: [],
